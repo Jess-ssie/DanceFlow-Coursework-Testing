@@ -50,5 +50,5 @@ public class RegistrationService(
     }
 
     public OperationResult Cancel(int competitionId, int dancerId) =>
-        throw new NotImplementedException();
+        registrations.Delete(competitionId, dancerId) ? OperationResult.Success() : OperationResult.NotFound();
 }

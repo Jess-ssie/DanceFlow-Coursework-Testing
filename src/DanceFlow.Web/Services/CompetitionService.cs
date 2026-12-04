@@ -9,6 +9,7 @@ namespace DanceFlow.Web.Services;
 
 public class CompetitionService(
     ICompetitionRepository competitions,
+    IRegistrationRepository registrations,
     IValidator<CompetitionFormModel> validator,
     IOptions<CompetitionOptions> options,
     TimeProvider timeProvider) : ICompetitionService
@@ -75,6 +76,13 @@ public class CompetitionService(
             {
                 return OperationResult.Fail(nameof(CompetitionFormModel.Date), dateError);
             }
+        }
+
+        var registeredCount = registrations.CountByCompetitionId(id);
+        if (updated.MaxParticipants < registeredCount)
+        {
+            return OperationResult.Fail(nameof(CompetitionFormModel.MaxParticipants),
+                $"Ліміт не може бути меншим за кількість уже зареєстрованих учасників ({registeredCount}).");
         }
 
         return competitions.Update(updated) ? OperationResult.Success() : OperationResult.NotFound();

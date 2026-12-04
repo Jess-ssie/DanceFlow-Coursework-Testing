@@ -10,7 +10,7 @@ public class CompetitionFormValidator : AbstractValidator<CompetitionFormModel>
         RuleFor(form => form.Name)
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Вкажіть назву змагання.")
-            .MaximumLength(100).WithMessage("Назва змагання має містити не більше 100 символів.");
+            .MaxTrimmedLength(100).WithMessage("Назва змагання має містити не більше 100 символів.");
 
         RuleFor(form => form.Date)
             .Must(date => date.HasValue && date.Value != default)
@@ -19,7 +19,7 @@ public class CompetitionFormValidator : AbstractValidator<CompetitionFormModel>
         RuleFor(form => form.Location)
             .Cascade(CascadeMode.Stop)
             .NotEmpty().WithMessage("Вкажіть місце проведення змагання.")
-            .MaximumLength(100).WithMessage("Місце проведення має містити не більше 100 символів.");
+            .MaxTrimmedLength(100).WithMessage("Місце проведення має містити не більше 100 символів.");
 
         RuleFor(form => form.MaxParticipants)
             .Cascade(CascadeMode.Stop)

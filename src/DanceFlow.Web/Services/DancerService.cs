@@ -58,6 +58,8 @@ public class DancerService(
 
     private OperationResult? Validate(DancerFormModel form)
     {
+        ArgumentNullException.ThrowIfNull(form);
+
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {

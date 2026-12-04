@@ -18,6 +18,8 @@ public class ClubService(
 
     public OperationResult Create(ClubFormModel form)
     {
+        ArgumentNullException.ThrowIfNull(form);
+
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {
@@ -36,6 +38,8 @@ public class ClubService(
 
     public OperationResult Update(int id, ClubFormModel form)
     {
+        ArgumentNullException.ThrowIfNull(form);
+
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {

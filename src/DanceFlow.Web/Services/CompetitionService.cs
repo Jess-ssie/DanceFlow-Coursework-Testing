@@ -35,6 +35,8 @@ public class CompetitionService(
 
     public OperationResult Create(CompetitionFormModel form)
     {
+        ArgumentNullException.ThrowIfNull(form);
+
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {
@@ -54,6 +56,8 @@ public class CompetitionService(
 
     public OperationResult Update(int id, CompetitionFormModel form)
     {
+        ArgumentNullException.ThrowIfNull(form);
+
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {

@@ -7,7 +7,11 @@ namespace DanceFlow.Web.Controllers;
 public class CompetitionsController(ICompetitionService competitionService, IRegistrationService registrationService)
     : Controller
 {
-    public IActionResult Index() => View(competitionService.GetAll());
+    public IActionResult Index(string? search)
+    {
+        ViewData["Search"] = search;
+        return View(competitionService.Search(search));
+    }
 
     public IActionResult Details(int id)
     {

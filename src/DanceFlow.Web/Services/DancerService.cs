@@ -14,6 +14,21 @@ public class DancerService(
 
     public Dancer? GetById(int id) => dancers.GetById(id);
 
+    public List<Dancer> Search(string? query)
+    {
+        var all = dancers.GetAll();
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return all;
+        }
+
+        var text = query.Trim();
+        return all.Where(d =>
+                d.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || (d.Club?.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
+            .ToList();
+    }
+
     public OperationResult Create(DancerFormModel form)
     {
         var error = Validate(form);

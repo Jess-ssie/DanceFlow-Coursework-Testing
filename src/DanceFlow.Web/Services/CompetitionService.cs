@@ -17,6 +17,21 @@ public class CompetitionService(
 
     public Competition? GetById(int id) => competitions.GetById(id);
 
+    public List<Competition> Search(string? query)
+    {
+        var all = competitions.GetAll();
+        if (string.IsNullOrWhiteSpace(query))
+        {
+            return all;
+        }
+
+        var text = query.Trim();
+        return all.Where(c =>
+                c.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || c.Location.Contains(text, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
     public OperationResult Create(CompetitionFormModel form)
     {
         var validation = validator.Validate(form);

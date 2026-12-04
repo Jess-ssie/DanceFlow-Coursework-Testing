@@ -10,7 +10,11 @@ public class DancersController(
     IClubService clubService,
     IRegistrationService registrationService) : Controller
 {
-    public IActionResult Index() => View(dancerService.GetAll());
+    public IActionResult Index(string? search)
+    {
+        ViewData["Search"] = search;
+        return View(dancerService.Search(search));
+    }
 
     public IActionResult Details(int id)
     {

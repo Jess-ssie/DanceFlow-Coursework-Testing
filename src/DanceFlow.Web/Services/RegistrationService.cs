@@ -45,6 +45,12 @@ public class RegistrationService(
             return OperationResult.Fail(string.Empty, "Танцюрист уже зареєстрований на це змагання.");
         }
 
+        if (registrations.CountByCompetitionId(competitionId) >= competition.MaxParticipants)
+        {
+            return OperationResult.Fail(string.Empty,
+                $"Досягнуто ліміту учасників ({competition.MaxParticipants}).");
+        }
+
         registrations.Add(new Registration { CompetitionId = competitionId, DancerId = dancerId });
         return OperationResult.Success();
     }

@@ -25,19 +25,158 @@ public class RegistrationServiceTests
             registrations.Object, competitions.Object, dancers.Object, options, timeProvider);
     }
 
-    private void SetupOpenCompetition(int maxParticipants, int registeredCount)
+    private void SetupOpenCompetition(int maxParticipants = 10, int registeredCount = 0, int daysFromToday = 10)
     {
         competitions.Setup(c => c.GetById(1)).Returns(new Competition
         {
             Id = 1,
             Name = "Kyiv Open",
-            Date = Today.AddDays(10),
+            Date = Today.AddDays(daysFromToday),
             Location = "Київ",
             MaxParticipants = maxParticipants
         });
-        dancers.Setup(d => d.GetById(2)).Returns(new Dancer { Id = 2, Name = "Олена Коваль", Age = 19, ClubId = 1 });
-        registrations.Setup(r => r.Exists(1, 2)).Returns(false);
+        dancers.Setup(d => d.GetById(It.IsInRange(1, 10, Moq.Range.Inclusive)))
+            .Returns((int id) => new Dancer { Id = id, Name = "Танцюрист " + id, Age = 19, ClubId = 1 });
+        registrations.Setup(r => r.Exists(1, It.IsAny<int>())).Returns(false);
         registrations.Setup(r => r.CountByCompetitionId(1)).Returns(registeredCount);
+    }
+
+    /// <summary>
+    /// Реєстрація відкрита, коли до змагання більше 3 днів (межа 4 дні та значення за нею).
+    /// </summary>
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(30)]
+    public void Register_MoreThanThreeDaysBefore_AddsRegistration(int daysFromToday)
+    {
+        // Arrange
+        SetupOpenCompetition(daysFromToday: daysFromToday);
+
+        // Act
+        var result = service.Register(1, 2);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Once);
+    }
+
+    /// <summary>
+    /// За 3 дні й менше до змагання (і після нього) реєстрацію відхиляють.
+    /// </summary>
+    [Theory]
+    [InlineData(3)]
+    [InlineData(1)]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Register_ThreeDaysOrLessBefore_ReturnsClosedError(int daysFromToday)
+    {
+        // Arrange
+        SetupOpenCompetition(daysFromToday: daysFromToday);
+
+        // Act
+        var result = service.Register(1, 2);
+
+        // Assert
+        Assert.Equal("Реєстрація закривається за 3 дн. до початку змагання.", Assert.Single(result.Errors).Message);
+        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Повторна реєстрація того самого танцюриста відхиляється ще до перевірки ліміту.
+    /// </summary>
+    [Fact]
+    public void Register_AlreadyRegistered_ReturnsDuplicateError()
+    {
+        // Arrange
+        SetupOpenCompetition();
+        registrations.Setup(r => r.Exists(1, 2)).Returns(true);
+
+        // Act
+        var result = service.Register(1, 2);
+
+        // Assert
+        Assert.Equal("Танцюрист уже зареєстрований на це змагання.", Assert.Single(result.Errors).Message);
+        registrations.Verify(r => r.CountByCompetitionId(It.IsAny<int>()), Times.Never);
+        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Реєстрація неможлива, якщо змагання або танцюриста не існує.
+    /// </summary>
+    [Theory]
+    [InlineData(99, 2)]
+    [InlineData(1, 99)]
+    public void Register_CompetitionOrDancerMissing_ReturnsNotFoundError(int competitionId, int dancerId)
+    {
+        // Arrange
+        SetupOpenCompetition();
+
+        // Act
+        var result = service.Register(competitionId, dancerId);
+
+        // Assert
+        Assert.Equal("Змагання або танцюриста не знайдено.", Assert.Single(result.Errors).Message);
+        registrations.Verify(r => r.Exists(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Двох різних танцюристів реєструють як два окремі записи.
+    /// </summary>
+    [Fact]
+    public void Register_TwoDifferentDancers_AddsTwoRegistrations()
+    {
+        // Arrange
+        SetupOpenCompetition();
+
+        // Act
+        var first = service.Register(1, 2);
+        var second = service.Register(1, 3);
+
+        // Assert
+        Assert.True(first.Succeeded && second.Succeeded);
+        registrations.Verify(r => r.Add(It.Is<Registration>(x => x.CompetitionId == 1)), Times.Exactly(2));
+    }
+
+    /// <summary>
+    /// Список доступних для реєстрації танцюристів не містить уже зареєстрованих.
+    /// </summary>
+    [Fact]
+    public void GetAvailableDancers_ExcludesRegisteredDancers()
+    {
+        // Arrange
+        dancers.Setup(d => d.GetAll()).Returns(
+        [
+            new Dancer { Id = 1, Name = "Ігор Петренко" },
+            new Dancer { Id = 2, Name = "Олена Коваль" },
+            new Dancer { Id = 3, Name = "Марія Бондар" }
+        ]);
+        registrations.Setup(r => r.GetDancerIdsByCompetitionId(1)).Returns([2]);
+
+        // Act
+        var available = service.GetAvailableDancers(1);
+
+        // Assert
+        Assert.Equal(2, available.Count);
+        Assert.DoesNotContain(available, d => d.Id == 2);
+    }
+
+    /// <summary>
+    /// Для змагання без реєстрацій список учасників порожній.
+    /// </summary>
+    [Fact]
+    public void GetParticipants_NoRegistrations_ReturnsEmptyList()
+    {
+        // Arrange
+        registrations.Setup(r => r.GetDancerIdsByCompetitionId(1)).Returns([]);
+        dancers.Setup(d => d.GetByIds(It.Is<IEnumerable<int>>(ids => !ids.Any()))).Returns([]);
+
+        // Act
+        var participants = service.GetParticipants(1);
+
+        // Assert
+        Assert.Empty(participants);
+        dancers.Verify(d => d.GetByIds(It.IsAny<IEnumerable<int>>()), Times.AtMost(1));
     }
 
     /// <summary>

@@ -20,19 +20,23 @@ public class CompetitionServiceTests
 
     public CompetitionServiceTests()
     {
-        var timeProvider = new FakeTimeProvider(new DateTimeOffset(Today.AddHours(12), TimeSpan.Zero));
-        var options = Options.Create(new CompetitionOptions());
-        service = new CompetitionService(
-            competitions.Object, registrations.Object, new CompetitionFormValidator(), options, timeProvider);
+        service = CreateService(new CompetitionOptions());
     }
 
-    private void SetupExistingCompetition(int registeredCount)
+    private CompetitionService CreateService(CompetitionOptions settings)
+    {
+        var timeProvider = new FakeTimeProvider(new DateTimeOffset(Today.AddHours(12), TimeSpan.Zero));
+        return new CompetitionService(
+            competitions.Object, registrations.Object, new CompetitionFormValidator(), Options.Create(settings), timeProvider);
+    }
+
+    private void SetupExistingCompetition(int registeredCount = 0, int daysFromToday = 30)
     {
         competitions.Setup(c => c.GetById(1)).Returns(new Competition
         {
             Id = 1,
             Name = "Kyiv Open",
-            Date = Today.AddDays(30),
+            Date = Today.AddDays(daysFromToday),
             Location = "Київ",
             MaxParticipants = 10
         });
@@ -40,13 +44,171 @@ public class CompetitionServiceTests
         registrations.Setup(r => r.CountByCompetitionId(1)).Returns(registeredCount);
     }
 
-    private static CompetitionFormModel Form(int maxParticipants) => new()
+    private static CompetitionFormModel Form(int daysFromToday = 30, int maxParticipants = 10, string name = "Kyiv Open") => new()
     {
-        Name = "Kyiv Open",
-        Date = Today.AddDays(30),
+        Name = name,
+        Date = Today.AddDays(daysFromToday),
         Location = "Київ",
         MaxParticipants = maxParticipants
     };
+
+    /// <summary>
+    /// Змагання, заплановане щонайменше за 7 днів, створюється (межа 7 і значення за нею).
+    /// </summary>
+    [Theory]
+    [InlineData(7)]
+    [InlineData(8)]
+    [InlineData(365)]
+    public void Create_DateAtLeastSevenDaysAhead_AddsCompetition(int daysFromToday)
+    {
+        // Arrange
+        var form = Form(daysFromToday);
+
+        // Act
+        var result = service.Create(form);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        competitions.Verify(c => c.Add(It.Is<Competition>(x => x.Date == Today.AddDays(daysFromToday))), Times.Once);
+    }
+
+    /// <summary>
+    /// Змагання, заплановане менше ніж за 7 днів, відхиляється з помилкою поля дати.
+    /// </summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(6)]
+    public void Create_DateLessThanSevenDaysAhead_ReturnsDateError(int daysFromToday)
+    {
+        // Arrange
+        var form = Form(daysFromToday);
+
+        // Act
+        var result = service.Create(form);
+
+        // Assert
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(nameof(CompetitionFormModel.Date), error.Field);
+        Assert.Contains("щонайменше за 7 дн.", error.Message);
+        competitions.Verify(c => c.Add(It.IsAny<Competition>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Змагання з датою в минулому заборонене за налаштуваннями за замовчуванням.
+    /// </summary>
+    [Fact]
+    public void Create_PastDate_ReturnsPastDateError()
+    {
+        // Arrange
+        var form = Form(daysFromToday: -1);
+
+        // Act
+        var result = service.Create(form);
+
+        // Assert
+        Assert.Equal("Створювати змагання з датою в минулому заборонено.", Assert.Single(result.Errors).Message);
+    }
+
+    /// <summary>
+    /// Якщо в налаштуваннях дозволено минулі дати, змагання в минулому створюється.
+    /// </summary>
+    [Fact]
+    public void Create_PastDateWhenAllowedBySettings_AddsCompetition()
+    {
+        // Arrange
+        var permissiveService = CreateService(new CompetitionOptions { AllowPastCompetitions = true });
+
+        // Act
+        var result = permissiveService.Create(Form(daysFromToday: -10));
+
+        // Assert
+        Assert.True(result.Succeeded);
+    }
+
+    /// <summary>
+    /// Мінімальний термін планування береться з налаштувань, а не задається в коді.
+    /// </summary>
+    [Fact]
+    public void Create_CustomMinimumAdvanceDays_UsesSettings()
+    {
+        // Arrange
+        var strictService = CreateService(new CompetitionOptions { MinCompetitionAdvanceDays = 14 });
+
+        // Act
+        var result = strictService.Create(Form(daysFromToday: 13));
+
+        // Assert
+        Assert.Contains("щонайменше за 14 дн.", Assert.Single(result.Errors).Message);
+    }
+
+    /// <summary>
+    /// Некоректна форма не доходить до перевірки дати та збереження.
+    /// </summary>
+    [Fact]
+    public void Create_InvalidForm_DoesNotAddCompetition()
+    {
+        // Arrange
+        var form = Form(name: "");
+
+        // Act
+        var result = service.Create(form);
+
+        // Assert
+        Assert.False(result.Succeeded);
+        competitions.Verify(c => c.Add(It.IsAny<Competition>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Якщо дату не змінено, змагання можна редагувати навіть тоді, коли воно вже ближче ніж за 7 днів.
+    /// </summary>
+    [Fact]
+    public void Update_DateNotChanged_AllowsEditingSoonCompetition()
+    {
+        // Arrange
+        SetupExistingCompetition(daysFromToday: 2);
+
+        // Act
+        var result = service.Update(1, Form(daysFromToday: 2, name: "Kyiv Open 2026"));
+
+        // Assert
+        Assert.True(result.Succeeded);
+        competitions.Verify(c => c.Update(It.Is<Competition>(x => x.Name == "Kyiv Open 2026")), Times.Once);
+    }
+
+    /// <summary>
+    /// Зміну дати на занадто близьку відхиляють, і змагання не оновлюється.
+    /// </summary>
+    [Fact]
+    public void Update_DateChangedToTooSoon_ReturnsDateError()
+    {
+        // Arrange
+        SetupExistingCompetition(daysFromToday: 30);
+
+        // Act
+        var result = service.Update(1, Form(daysFromToday: 3));
+
+        // Assert
+        Assert.Equal(nameof(CompetitionFormModel.Date), Assert.Single(result.Errors).Field);
+        competitions.Verify(c => c.Update(It.IsAny<Competition>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Редагування неіснуючого змагання повертає «не знайдено» без підрахунку учасників.
+    /// </summary>
+    [Fact]
+    public void Update_MissingCompetition_ReturnsNotFound()
+    {
+        // Arrange
+        competitions.Setup(c => c.GetById(It.IsAny<int>())).Returns((Competition?)null);
+
+        // Act
+        var result = service.Update(99, Form());
+
+        // Assert
+        Assert.True(result.IsNotFound);
+        registrations.Verify(r => r.CountByCompetitionId(It.IsAny<int>()), Times.Never);
+    }
 
     /// <summary>
     /// Ліміт учасників не можна зменшити нижче кількості вже зареєстрованих танцюристів.
@@ -81,5 +243,27 @@ public class CompetitionServiceTests
         // Assert
         Assert.True(result.Succeeded);
         competitions.Verify(c => c.Update(It.Is<Competition>(x => x.Id == 1 && x.MaxParticipants == 5)), Times.Once);
+    }
+
+    /// <summary>
+    /// Пошук змагань працює за містом без урахування регістру.
+    /// </summary>
+    [Fact]
+    public void Search_ByCityIgnoringCase_ReturnsMatchingCompetitions()
+    {
+        // Arrange
+        competitions.Setup(c => c.GetAll()).Returns(
+        [
+            new Competition { Id = 1, Name = "Kyiv Open", Location = "Київ", Date = Today.AddDays(30), MaxParticipants = 10 },
+            new Competition { Id = 2, Name = "Кубок Лева", Location = "Львів", Date = Today.AddDays(40), MaxParticipants = 10 }
+        ]);
+
+        // Act
+        var found = service.Search("ЛЬВІВ");
+
+        // Assert
+        var competition = Assert.Single(found);
+        Assert.Equal("Кубок Лева", competition.Name);
+        Assert.NotEqual("Kyiv Open", competition.Name);
     }
 }

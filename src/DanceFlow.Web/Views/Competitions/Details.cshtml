@@ -30,7 +30,7 @@ else
             <select name="dancerId" id="dancer-select" class="form-select">
                 @foreach (var dancer in Model.AvailableDancers)
                 {
-                    <option value="@dancer.Id">@dancer.Name (@dancer.Club)</option>
+                    <option value="@dancer.Id">@dancer.Name (@dancer.Club?.Name)</option>
                 }
             </select>
         </div>
@@ -55,7 +55,7 @@ else
                 <tr>
                     <td><a asp-controller="Dancers" asp-action="Details" asp-route-id="@dancer.Id">@dancer.Name</a></td>
                     <td>@dancer.Age</td>
-                    <td>@dancer.Club</td>
+                    <td>@dancer.Club?.Name</td>
                     <td class="text-end">
                         <form asp-action="CancelRegistration" asp-route-id="@competition.Id" method="post">
                             <input type="hidden" name="dancerId" value="@dancer.Id" />

@@ -1,0 +1,34 @@
+@model List<Club>
+@{
+    ViewData["Title"] = "Клуби";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Клуби</h1>
+    <a class="btn btn-success" id="create-club" asp-action="Create">Додати клуб</a>
+</div>
+@if (Model.Count == 0)
+{
+    <p id="empty-list">Клубів ще немає.</p>
+}
+else
+{
+    <table class="table table-striped" id="clubs-table">
+        <thead>
+            <tr><th>Назва</th><th>Місто</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var club in Model)
+            {
+                <tr>
+                    <td>@club.Name</td>
+                    <td>@club.City</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@club.Id">Деталі</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@club.Id">Редагувати</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@club.Id">Видалити</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

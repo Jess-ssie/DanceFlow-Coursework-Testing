@@ -17,9 +17,7 @@ public class DancerFormValidator : AbstractValidator<DancerFormModel>
             .NotNull().WithMessage("Вкажіть вік танцюриста.")
             .InclusiveBetween(3, 110).WithMessage("Вік має бути від 3 до 110 років.");
 
-        RuleFor(form => form.Club)
-            .Cascade(CascadeMode.Stop)
-            .NotEmpty().WithMessage("Вкажіть танцювальний клуб.")
-            .MaximumLength(100).WithMessage("Назва клубу має містити не більше 100 символів.");
+        RuleFor(form => form.ClubId)
+            .NotNull().WithMessage("Оберіть клуб.");
     }
 }

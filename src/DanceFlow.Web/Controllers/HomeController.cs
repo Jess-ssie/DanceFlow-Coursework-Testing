@@ -5,12 +5,16 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DanceFlow.Web.Controllers;
 
-public class HomeController(ICompetitionService competitionService, IDancerService dancerService) : Controller
+public class HomeController(
+    ICompetitionService competitionService,
+    IDancerService dancerService,
+    IClubService clubService) : Controller
 {
     public IActionResult Index()
     {
         ViewData["CompetitionCount"] = competitionService.GetAll().Count;
         ViewData["DancerCount"] = dancerService.GetAll().Count;
+        ViewData["ClubCount"] = clubService.GetAll().Count;
         return View();
     }
 

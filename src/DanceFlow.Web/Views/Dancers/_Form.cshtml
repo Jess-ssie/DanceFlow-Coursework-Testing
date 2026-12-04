@@ -1,4 +1,7 @@
 @model DancerFormModel
+@{
+    var clubs = (List<SelectListItem>)ViewData["Clubs"]!;
+}
 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
 <div class="mb-3">
     <label asp-for="Name" class="form-label"></label>
@@ -11,7 +14,9 @@
     <span asp-validation-for="Age" class="text-danger"></span>
 </div>
 <div class="mb-3">
-    <label asp-for="Club" class="form-label"></label>
-    <input asp-for="Club" class="form-control" />
-    <span asp-validation-for="Club" class="text-danger"></span>
+    <label asp-for="ClubId" class="form-label"></label>
+    <select asp-for="ClubId" asp-items="clubs" class="form-select">
+        <option value="">— оберіть клуб —</option>
+    </select>
+    <span asp-validation-for="ClubId" class="text-danger"></span>
 </div>

@@ -5,7 +5,10 @@ using FluentValidation;
 
 namespace DanceFlow.Web.Services;
 
-public class DancerService(IDancerRepository dancers, IValidator<DancerFormModel> validator) : IDancerService
+public class DancerService(
+    IDancerRepository dancers,
+    IClubRepository clubs,
+    IValidator<DancerFormModel> validator) : IDancerService
 {
     public List<Dancer> GetAll() => dancers.GetAll();
 
@@ -13,10 +16,10 @@ public class DancerService(IDancerRepository dancers, IValidator<DancerFormModel
 
     public OperationResult Create(DancerFormModel form)
     {
-        var validation = validator.Validate(form);
-        if (!validation.IsValid)
+        var error = Validate(form);
+        if (error is not null)
         {
-            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+            return error;
         }
 
         dancers.Add(ToEntity(form));
@@ -25,10 +28,10 @@ public class DancerService(IDancerRepository dancers, IValidator<DancerFormModel
 
     public OperationResult Update(int id, DancerFormModel form)
     {
-        var validation = validator.Validate(form);
-        if (!validation.IsValid)
+        var error = Validate(form);
+        if (error is not null)
         {
-            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+            return error;
         }
 
         var dancer = ToEntity(form);
@@ -38,10 +41,26 @@ public class DancerService(IDancerRepository dancers, IValidator<DancerFormModel
 
     public bool Delete(int id) => dancers.Delete(id);
 
+    private OperationResult? Validate(DancerFormModel form)
+    {
+        var validation = validator.Validate(form);
+        if (!validation.IsValid)
+        {
+            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+        }
+
+        if (clubs.GetById(form.ClubId!.Value) is null)
+        {
+            return OperationResult.Fail(nameof(DancerFormModel.ClubId), "Обраний клуб не існує.");
+        }
+
+        return null;
+    }
+
     private static Dancer ToEntity(DancerFormModel form) => new()
     {
         Name = form.Name!.Trim(),
         Age = form.Age!.Value,
-        Club = form.Club!.Trim()
+        ClubId = form.ClubId!.Value
     };
 }

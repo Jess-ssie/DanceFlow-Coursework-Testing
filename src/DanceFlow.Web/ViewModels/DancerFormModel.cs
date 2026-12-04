@@ -11,5 +11,5 @@ public class DancerFormModel
     public int? Age { get; set; }
 
     [Display(Name = "Клуб")]
-    public string? Club { get; set; }
+    public int? ClubId { get; set; }
 }

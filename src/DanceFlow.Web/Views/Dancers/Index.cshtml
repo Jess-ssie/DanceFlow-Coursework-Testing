@@ -22,7 +22,7 @@ else
                 <tr>
                     <td>@dancer.Name</td>
                     <td>@dancer.Age</td>
-                    <td>@dancer.Club</td>
+                    <td>@dancer.Club?.Name</td>
                     <td class="text-end">
                         <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@dancer.Id">Деталі</a>
                         <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@dancer.Id">Редагувати</a>

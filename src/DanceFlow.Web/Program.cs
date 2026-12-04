@@ -20,11 +20,14 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IDancerRepository, DancerRepository>();
 builder.Services.AddScoped<ICompetitionRepository, CompetitionRepository>();
 builder.Services.AddScoped<IRegistrationRepository, RegistrationRepository>();
+builder.Services.AddScoped<IClubRepository, ClubRepository>();
 builder.Services.AddScoped<IValidator<DancerFormModel>, DancerFormValidator>();
 builder.Services.AddScoped<IValidator<CompetitionFormModel>, CompetitionFormValidator>();
+builder.Services.AddScoped<IValidator<ClubFormModel>, ClubFormValidator>();
 builder.Services.AddScoped<IDancerService, DancerService>();
 builder.Services.AddScoped<ICompetitionService, CompetitionService>();
 builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddScoped<IClubService, ClubService>();
 
 var app = builder.Build();
 

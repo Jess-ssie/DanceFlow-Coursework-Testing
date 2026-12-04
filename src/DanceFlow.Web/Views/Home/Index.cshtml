@@ -2,9 +2,9 @@
     ViewData["Title"] = "Головна";
 }
 <h1 class="mb-3">DanceFlow</h1>
-<p class="lead">Облік змагань з бальних танців та реєстрація учасників.</p>
+<p class="lead">Облік змагань з бальних танців, танцюристів і клубів.</p>
 <div class="row g-3">
-    <div class="col-md-6">
+    <div class="col-md-4">
         <div class="card">
             <div class="card-body">
                 <h5 class="card-title">Змагання</h5>
@@ -13,12 +13,21 @@
             </div>
         </div>
     </div>
-    <div class="col-md-6">
+    <div class="col-md-4">
         <div class="card">
             <div class="card-body">
                 <h5 class="card-title">Танцюристи</h5>
                 <p class="card-text">Усього: @ViewData["DancerCount"]</p>
                 <a class="btn btn-primary" asp-controller="Dancers" asp-action="Index">Перейти до танцюристів</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Клуби</h5>
+                <p class="card-text">Усього: @ViewData["ClubCount"]</p>
+                <a class="btn btn-primary" asp-controller="Clubs" asp-action="Index">Перейти до клубів</a>
             </div>
         </div>
     </div>

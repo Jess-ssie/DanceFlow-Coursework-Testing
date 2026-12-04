@@ -4,7 +4,7 @@
 }
 <h1>Видалення танцюриста</h1>
 <div class="alert alert-warning">
-    Ви дійсно хочете видалити танцюриста <strong>@Model.Name</strong> (@Model.Club)?
+    Ви дійсно хочете видалити танцюриста <strong>@Model.Name</strong> (@Model.Club?.Name)?
     Усі його реєстрації на змагання також буде видалено.
 </div>
 <form asp-action="Delete" method="post">

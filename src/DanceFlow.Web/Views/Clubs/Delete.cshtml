@@ -1,0 +1,12 @@
+@model Club
+@{
+    ViewData["Title"] = "Видалення клубу";
+}
+<h1>Видалення клубу</h1>
+<div class="alert alert-warning">
+    Ви дійсно хочете видалити клуб <strong>@Model.Name</strong> (@Model.City)?
+</div>
+<form asp-action="Delete" method="post">
+    <button type="submit" class="btn btn-danger" id="confirm-delete">Видалити</button>
+    <a class="btn btn-link" asp-action="Index">Скасувати</a>
+</form>

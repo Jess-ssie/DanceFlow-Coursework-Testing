@@ -7,7 +7,7 @@
     <dt class="col-sm-2">Вік</dt>
     <dd class="col-sm-10" id="dancer-age">@Model.Dancer.Age</dd>
     <dt class="col-sm-2">Клуб</dt>
-    <dd class="col-sm-10" id="dancer-club">@Model.Dancer.Club</dd>
+    <dd class="col-sm-10" id="dancer-club"><a asp-controller="Clubs" asp-action="Details" asp-route-id="@Model.Dancer.ClubId">@Model.Dancer.Club?.Name</a></dd>
 </dl>
 <div class="mb-4">
     <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Dancer.Id">Редагувати</a>

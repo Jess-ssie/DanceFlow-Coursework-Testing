@@ -1,0 +1,10 @@
+@model CompetitionFormModel
+@{
+    ViewData["Title"] = "Нове змагання";
+}
+<h1>Нове змагання</h1>
+<form asp-action="Create" method="post" class="col-md-6" novalidate>
+    <partial name="_Form" model="Model" />
+    <button type="submit" class="btn btn-primary" id="save-button">Зберегти</button>
+    <a class="btn btn-link" asp-action="Index">Скасувати</a>
+</form>

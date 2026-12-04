@@ -1,0 +1,69 @@
+@model CompetitionDetailsViewModel
+@{
+    var competition = Model.Competition;
+    ViewData["Title"] = competition.Name;
+}
+<h1 id="competition-name">@competition.Name</h1>
+<dl class="row">
+    <dt class="col-sm-3">Дата</dt>
+    <dd class="col-sm-9" id="competition-date">@competition.Date.ToString("dd.MM.yyyy")</dd>
+    <dt class="col-sm-3">Місце</dt>
+    <dd class="col-sm-9" id="competition-location">@competition.Location</dd>
+    <dt class="col-sm-3">Учасники</dt>
+    <dd class="col-sm-9" id="participants-count">@Model.Participants.Count з @competition.MaxParticipants</dd>
+</dl>
+<div class="mb-4">
+    <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@competition.Id">Редагувати</a>
+    <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@competition.Id">Видалити</a>
+    <a class="btn btn-link" asp-action="Index">До списку</a>
+</div>
+
+<h4>Реєстрація учасника</h4>
+@if (Model.AvailableDancers.Count == 0)
+{
+    <p id="no-available-dancers">Немає танцюристів, яких можна зареєструвати.</p>
+}
+else
+{
+    <form asp-action="Register" asp-route-id="@competition.Id" method="post" class="row g-2 mb-4">
+        <div class="col-auto">
+            <select name="dancerId" id="dancer-select" class="form-select">
+                @foreach (var dancer in Model.AvailableDancers)
+                {
+                    <option value="@dancer.Id">@dancer.Name (@dancer.Club)</option>
+                }
+            </select>
+        </div>
+        <div class="col-auto">
+            <button type="submit" class="btn btn-primary" id="register-button">Зареєструвати</button>
+        </div>
+    </form>
+}
+
+<h4>Зареєстровані учасники</h4>
+@if (Model.Participants.Count == 0)
+{
+    <p id="no-participants">Учасників ще немає.</p>
+}
+else
+{
+    <table class="table" id="participants-table">
+        <thead><tr><th>Ім'я</th><th>Вік</th><th>Клуб</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var dancer in Model.Participants)
+            {
+                <tr>
+                    <td><a asp-controller="Dancers" asp-action="Details" asp-route-id="@dancer.Id">@dancer.Name</a></td>
+                    <td>@dancer.Age</td>
+                    <td>@dancer.Club</td>
+                    <td class="text-end">
+                        <form asp-action="CancelRegistration" asp-route-id="@competition.Id" method="post">
+                            <input type="hidden" name="dancerId" value="@dancer.Id" />
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Скасувати реєстрацію</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

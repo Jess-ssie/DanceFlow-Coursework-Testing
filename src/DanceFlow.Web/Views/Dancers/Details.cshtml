@@ -1,0 +1,38 @@
+@model DancerDetailsViewModel
+@{
+    ViewData["Title"] = Model.Dancer.Name;
+}
+<h1 id="dancer-name">@Model.Dancer.Name</h1>
+<dl class="row">
+    <dt class="col-sm-2">Вік</dt>
+    <dd class="col-sm-10" id="dancer-age">@Model.Dancer.Age</dd>
+    <dt class="col-sm-2">Клуб</dt>
+    <dd class="col-sm-10" id="dancer-club">@Model.Dancer.Club</dd>
+</dl>
+<div class="mb-4">
+    <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Dancer.Id">Редагувати</a>
+    <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Dancer.Id">Видалити</a>
+    <a class="btn btn-link" asp-action="Index">До списку</a>
+</div>
+
+<h4>Змагання, на які зареєстровано</h4>
+@if (Model.Competitions.Count == 0)
+{
+    <p id="no-competitions">Танцюрист ще не зареєстрований на жодне змагання.</p>
+}
+else
+{
+    <table class="table" id="dancer-competitions">
+        <thead><tr><th>Назва</th><th>Дата</th><th>Місце</th></tr></thead>
+        <tbody>
+            @foreach (var competition in Model.Competitions)
+            {
+                <tr>
+                    <td><a asp-controller="Competitions" asp-action="Details" asp-route-id="@competition.Id">@competition.Name</a></td>
+                    <td>@competition.Date.ToString("dd.MM.yyyy")</td>
+                    <td>@competition.Location</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

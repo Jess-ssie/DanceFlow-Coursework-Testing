@@ -1,0 +1,36 @@
+@model List<Competition>
+@{
+    ViewData["Title"] = "Змагання";
+}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Змагання</h1>
+    <a class="btn btn-success" id="create-competition" asp-action="Create">Створити змагання</a>
+</div>
+@if (Model.Count == 0)
+{
+    <p id="empty-list">Змагань ще немає.</p>
+}
+else
+{
+    <table class="table table-striped" id="competitions-table">
+        <thead>
+            <tr><th>Назва</th><th>Дата</th><th>Місце</th><th>Ліміт учасників</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var competition in Model)
+            {
+                <tr>
+                    <td>@competition.Name</td>
+                    <td>@competition.Date.ToString("dd.MM.yyyy")</td>
+                    <td>@competition.Location</td>
+                    <td>@competition.MaxParticipants</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@competition.Id">Деталі</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@competition.Id">Редагувати</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@competition.Id">Видалити</a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

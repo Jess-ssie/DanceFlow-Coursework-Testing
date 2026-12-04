@@ -1,0 +1,47 @@
+using DanceFlow.Web.Data.Repositories;
+using DanceFlow.Web.Models;
+using DanceFlow.Web.ViewModels;
+using FluentValidation;
+
+namespace DanceFlow.Web.Services;
+
+public class DancerService(IDancerRepository dancers, IValidator<DancerFormModel> validator) : IDancerService
+{
+    public List<Dancer> GetAll() => dancers.GetAll();
+
+    public Dancer? GetById(int id) => dancers.GetById(id);
+
+    public OperationResult Create(DancerFormModel form)
+    {
+        var validation = validator.Validate(form);
+        if (!validation.IsValid)
+        {
+            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+        }
+
+        dancers.Add(ToEntity(form));
+        return OperationResult.Success();
+    }
+
+    public OperationResult Update(int id, DancerFormModel form)
+    {
+        var validation = validator.Validate(form);
+        if (!validation.IsValid)
+        {
+            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+        }
+
+        var dancer = ToEntity(form);
+        dancer.Id = id;
+        return dancers.Update(dancer) ? OperationResult.Success() : OperationResult.NotFound();
+    }
+
+    public bool Delete(int id) => dancers.Delete(id);
+
+    private static Dancer ToEntity(DancerFormModel form) => new()
+    {
+        Name = form.Name!.Trim(),
+        Age = form.Age!.Value,
+        Club = form.Club!.Trim()
+    };
+}

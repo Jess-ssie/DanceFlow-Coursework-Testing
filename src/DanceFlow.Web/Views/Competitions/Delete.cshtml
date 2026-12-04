@@ -1,0 +1,13 @@
+@model Competition
+@{
+    ViewData["Title"] = "Видалення змагання";
+}
+<h1>Видалення змагання</h1>
+<div class="alert alert-warning">
+    Ви дійсно хочете видалити змагання <strong>@Model.Name</strong> (@Model.Date.ToString("dd.MM.yyyy"), @Model.Location)?
+    Усі реєстрації на це змагання також буде видалено.
+</div>
+<form asp-action="Delete" method="post">
+    <button type="submit" class="btn btn-danger" id="confirm-delete">Видалити</button>
+    <a class="btn btn-link" asp-action="Index">Скасувати</a>
+</form>

@@ -1,0 +1,96 @@
+using DanceFlow.Web.Data.Repositories;
+using DanceFlow.Web.Models;
+using DanceFlow.Web.Options;
+using DanceFlow.Web.ViewModels;
+using FluentValidation;
+using Microsoft.Extensions.Options;
+
+namespace DanceFlow.Web.Services;
+
+public class CompetitionService(
+    ICompetitionRepository competitions,
+    IValidator<CompetitionFormModel> validator,
+    IOptions<CompetitionOptions> options,
+    TimeProvider timeProvider) : ICompetitionService
+{
+    public List<Competition> GetAll() => competitions.GetAll();
+
+    public Competition? GetById(int id) => competitions.GetById(id);
+
+    public OperationResult Create(CompetitionFormModel form)
+    {
+        var validation = validator.Validate(form);
+        if (!validation.IsValid)
+        {
+            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+        }
+
+        var competition = ToEntity(form);
+        var dateError = GetDateError(competition.Date);
+        if (dateError is not null)
+        {
+            return OperationResult.Fail(nameof(CompetitionFormModel.Date), dateError);
+        }
+
+        competitions.Add(competition);
+        return OperationResult.Success();
+    }
+
+    public OperationResult Update(int id, CompetitionFormModel form)
+    {
+        var validation = validator.Validate(form);
+        if (!validation.IsValid)
+        {
+            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+        }
+
+        var existing = competitions.GetById(id);
+        if (existing is null)
+        {
+            return OperationResult.NotFound();
+        }
+
+        var updated = ToEntity(form);
+        updated.Id = id;
+
+        if (existing.Date.Date != updated.Date.Date)
+        {
+            var dateError = GetDateError(updated.Date);
+            if (dateError is not null)
+            {
+                return OperationResult.Fail(nameof(CompetitionFormModel.Date), dateError);
+            }
+        }
+
+        return competitions.Update(updated) ? OperationResult.Success() : OperationResult.NotFound();
+    }
+
+    public bool Delete(int id) => competitions.Delete(id);
+
+    private string? GetDateError(DateTime date)
+    {
+        var settings = options.Value;
+        var today = timeProvider.GetLocalNow().Date;
+        var daysUntilCompetition = (date.Date - today).Days;
+
+        if (daysUntilCompetition < 0)
+        {
+            return settings.AllowPastCompetitions ? null : "Створювати змагання з датою в минулому заборонено.";
+        }
+
+        if (daysUntilCompetition < settings.MinCompetitionAdvanceDays)
+        {
+            return $"Змагання потрібно планувати щонайменше за {settings.MinCompetitionAdvanceDays} дн. до проведення.";
+        }
+
+        return null;
+    }
+
+    private static Competition ToEntity(CompetitionFormModel form) => new()
+    {
+        Name = form.Name!.Trim(),
+        Date = form.Date!.Value.Date,
+        Location = form.Location!.Trim(),
+        MaxParticipants = form.MaxParticipants!.Value
+    };
+}

@@ -33,8 +33,7 @@ public class RegistrationService(
         }
 
         var closingDays = options.Value.RegistrationClosesDaysBeforeCompetition;
-        var daysUntilCompetition = (competition.Date.Date - timeProvider.GetLocalNow().Date).Days;
-        if (daysUntilCompetition <= closingDays)
+        if (RegistrationRules.IsClosed(competition, timeProvider.GetLocalNow().Date, closingDays))
         {
             return OperationResult.Fail(string.Empty,
                 $"Реєстрація закривається за {closingDays} дн. до початку змагання.");
@@ -45,7 +44,7 @@ public class RegistrationService(
             return OperationResult.Fail(string.Empty, "Танцюрист уже зареєстрований на це змагання.");
         }
 
-        if (registrations.CountByCompetitionId(competitionId) >= competition.MaxParticipants)
+        if (RegistrationRules.IsFull(competition, registrations.CountByCompetitionId(competitionId)))
         {
             return OperationResult.Fail(string.Empty,
                 $"Досягнуто ліміту учасників ({competition.MaxParticipants}).");

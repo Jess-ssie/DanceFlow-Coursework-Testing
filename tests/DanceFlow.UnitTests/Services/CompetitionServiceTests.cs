@@ -246,6 +246,58 @@ public class CompetitionServiceTests
     }
 
     /// <summary>
+    /// Серед найближчих змагань немає минулих, вони впорядковані за датою, і їх не більше заданої кількості.
+    /// </summary>
+    [Fact]
+    public void GetUpcoming_ReturnsNearestFutureCompetitionsInOrder()
+    {
+        // Arrange
+        competitions.Setup(c => c.GetAll()).Returns(
+        [
+            new Competition { Id = 1, Name = "Минуле", Date = Today.AddDays(-2), MaxParticipants = 10 },
+            new Competition { Id = 2, Name = "Через місяць", Date = Today.AddDays(30), MaxParticipants = 10 },
+            new Competition { Id = 3, Name = "Сьогодні", Date = Today, MaxParticipants = 10 },
+            new Competition { Id = 4, Name = "Через 10 днів", Date = Today.AddDays(10), MaxParticipants = 10 },
+            new Competition { Id = 5, Name = "Через 20 днів", Date = Today.AddDays(20), MaxParticipants = 10 }
+        ]);
+        registrations.Setup(r => r.CountByCompetition()).Returns([]);
+
+        // Act
+        var upcoming = service.GetUpcoming(3);
+
+        // Assert
+        Assert.Equal(["Сьогодні", "Через 10 днів", "Через 20 днів"], upcoming.Select(i => i.Competition.Name));
+        Assert.DoesNotContain(upcoming, i => i.Competition.Name == "Минуле");
+    }
+
+    /// <summary>
+    /// Для кожного змагання у списку рахуються учасники, вільні місця та статус реєстрації.
+    /// </summary>
+    [Fact]
+    public void GetListItems_CalculatesParticipantsFreePlacesAndStatus()
+    {
+        // Arrange
+        competitions.Setup(c => c.GetAll()).Returns(
+        [
+            new Competition { Id = 1, Name = "Kyiv Open", Location = "Київ", Date = Today.AddDays(30), MaxParticipants = 2 },
+            new Competition { Id = 2, Name = "Кубок Лева", Location = "Львів", Date = Today.AddDays(30), MaxParticipants = 10 }
+        ]);
+        registrations.Setup(r => r.CountByCompetition()).Returns(new Dictionary<int, int> { [1] = 2 });
+
+        // Act
+        var items = service.GetListItems(null);
+
+        // Assert
+        var full = items.Single(i => i.Competition.Id == 1);
+        var open = items.Single(i => i.Competition.Id == 2);
+        Assert.Equal(RegistrationStatus.Full, full.Status);
+        Assert.Equal(0, full.FreePlaces);
+        Assert.Equal(RegistrationStatus.Open, open.Status);
+        Assert.Equal(0, open.RegisteredCount);
+        Assert.Equal(10, open.FreePlaces);
+    }
+
+    /// <summary>
     /// Пошук змагань працює за містом без урахування регістру.
     /// </summary>
     [Fact]

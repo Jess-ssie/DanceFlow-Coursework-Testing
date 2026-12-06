@@ -14,6 +14,12 @@ public class RegistrationRepository(DanceFlowDbContext context) : IRegistrationR
     public int CountByCompetitionId(int competitionId) =>
         context.Registrations.Count(r => r.CompetitionId == competitionId);
 
+    public Dictionary<int, int> CountByCompetition() =>
+        context.Registrations
+            .GroupBy(r => r.CompetitionId)
+            .Select(g => new { CompetitionId = g.Key, Count = g.Count() })
+            .ToDictionary(x => x.CompetitionId, x => x.Count);
+
     public bool Exists(int competitionId, int dancerId) =>
         context.Registrations.Any(r => r.CompetitionId == competitionId && r.DancerId == dancerId);
 

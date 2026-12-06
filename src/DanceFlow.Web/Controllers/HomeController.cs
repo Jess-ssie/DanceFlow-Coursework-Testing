@@ -10,12 +10,14 @@ public class HomeController(
     IDancerService dancerService,
     IClubService clubService) : Controller
 {
+    public const int UpcomingCount = 3;
+
     public IActionResult Index()
     {
         ViewData["CompetitionCount"] = competitionService.GetAll().Count;
         ViewData["DancerCount"] = dancerService.GetAll().Count;
         ViewData["ClubCount"] = clubService.GetAll().Count;
-        return View();
+        return View(competitionService.GetUpcoming(UpcomingCount));
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

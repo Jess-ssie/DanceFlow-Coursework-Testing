@@ -1,4 +1,4 @@
-@model List<Competition>
+@model List<CompetitionListItem>
 @{
     ViewData["Title"] = "Змагання";
     var search = ViewData["Search"] as string;
@@ -29,25 +29,29 @@ else if (Model.Count == 0)
 }
 else
 {
-    <table class="table table-striped" id="competitions-table">
-        <thead>
-            <tr><th>Назва</th><th>Дата</th><th>Місце</th><th>Ліміт учасників</th><th></th></tr>
-        </thead>
-        <tbody>
-            @foreach (var competition in Model)
-            {
-                <tr>
-                    <td>@competition.Name</td>
-                    <td>@competition.Date.ToString("dd.MM.yyyy")</td>
-                    <td>@competition.Location</td>
-                    <td>@competition.MaxParticipants</td>
-                    <td class="text-end">
-                        <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@competition.Id">Деталі</a>
-                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@competition.Id">Редагувати</a>
-                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@competition.Id">Видалити</a>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="table-responsive">
+        <table class="table table-striped" id="competitions-table">
+            <thead>
+                <tr><th>Назва</th><th>Дата</th><th>Місце</th><th>Учасники</th><th>Статус</th><th></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var competition = item.Competition;
+                    <tr>
+                        <td>@competition.Name</td>
+                        <td>@competition.Date.ToString("dd.MM.yyyy")</td>
+                        <td>@competition.Location</td>
+                        <td class="participants">@item.RegisteredCount з @competition.MaxParticipants</td>
+                        <td><partial name="_StatusBadge" model="item.Status" /></td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@competition.Id">Деталі</a>
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@competition.Id">Редагувати</a>
+                            <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@competition.Id">Видалити</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }

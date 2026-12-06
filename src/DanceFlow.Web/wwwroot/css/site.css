@@ -252,3 +252,50 @@ a {
         margin: 1rem 0;
     }
 }
+
+.status-badge {
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.status-open {
+    background: #ece5f5;
+    color: var(--df-heading);
+}
+
+.status-full {
+    background: #fae9ed;
+    color: #8a3449;
+}
+
+.status-closed,
+.status-finished {
+    background: #eeeae6;
+    color: var(--df-muted);
+}
+
+.upcoming-card .card-title a {
+    color: var(--df-heading);
+    text-decoration: none;
+}
+
+.upcoming-card .card-title a:hover {
+    text-decoration: underline;
+}
+
+.summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--df-border);
+}
+
+.summary-row a {
+    color: var(--df-link);
+    text-decoration: none;
+}

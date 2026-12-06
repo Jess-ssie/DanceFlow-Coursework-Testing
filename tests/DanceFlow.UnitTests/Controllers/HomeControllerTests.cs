@@ -1,0 +1,42 @@
+using DanceFlow.Web.Controllers;
+using DanceFlow.Web.Models;
+using DanceFlow.Web.Services;
+using DanceFlow.Web.ViewModels;
+using Microsoft.AspNetCore.Mvc;
+using Moq;
+
+namespace DanceFlow.UnitTests.Controllers;
+
+public class HomeControllerTests
+{
+    /// <summary>
+    /// Головна сторінка показує три найближчі змагання і кількість записів у кожному розділі.
+    /// </summary>
+    [Fact]
+    public void Index_ShowsUpcomingCompetitionsAndCounts()
+    {
+        // Arrange
+        var competitionService = new Mock<ICompetitionService>();
+        var dancerService = new Mock<IDancerService>();
+        var clubService = new Mock<IClubService>();
+        competitionService.Setup(s => s.GetAll()).Returns([new Competition(), new Competition()]);
+        competitionService.Setup(s => s.GetUpcoming(3)).Returns(
+        [
+            new CompetitionListItem { Competition = new Competition { Name = "Kyiv Open" }, RegisteredCount = 0, Status = RegistrationStatus.Open }
+        ]);
+        dancerService.Setup(s => s.GetAll()).Returns([new Dancer()]);
+        clubService.Setup(s => s.GetAll()).Returns([]);
+        var controller = new HomeController(competitionService.Object, dancerService.Object, clubService.Object);
+
+        // Act
+        var result = controller.Index();
+
+        // Assert
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Single(Assert.IsAssignableFrom<List<CompetitionListItem>>(view.Model));
+        Assert.Equal(2, view.ViewData["CompetitionCount"]);
+        Assert.Equal(1, view.ViewData["DancerCount"]);
+        Assert.Equal(0, view.ViewData["ClubCount"]);
+        competitionService.Verify(s => s.GetUpcoming(HomeController.UpcomingCount), Times.Once);
+    }
+}

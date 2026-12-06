@@ -1,34 +1,41 @@
+@model List<CompetitionListItem>
 @{
     ViewData["Title"] = "Головна";
 }
-<h1 class="mb-3">DanceFlow</h1>
-<p class="intro mb-4">Облік змагань з бальних танців, танцюристів і клубів.</p>
-<div class="row g-3">
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title">Змагання</h5>
-                <p class="card-text">Усього: @ViewData["CompetitionCount"]</p>
-                <a class="btn btn-primary" asp-controller="Competitions" asp-action="Index">Перейти до змагань</a>
+<h1>Керування змаганнями</h1>
+<p class="intro mb-4">Змагання з бальних танців, танцюристи, клуби та реєстрації учасників.</p>
+
+<div class="d-flex justify-content-between align-items-center">
+    <h4 class="mt-0">Найближчі змагання</h4>
+    <a asp-controller="Competitions" asp-action="Index">Усі змагання</a>
+</div>
+@if (Model.Count == 0)
+{
+    <p id="no-upcoming">Найближчих змагань немає.</p>
+}
+else
+{
+    <div class="row g-3 mb-4" id="upcoming-competitions">
+        @foreach (var item in Model)
+        {
+            <div class="col-md-4">
+                <div class="card h-100 upcoming-card">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <a asp-controller="Competitions" asp-action="Details" asp-route-id="@item.Competition.Id">@item.Competition.Name</a>
+                        </h5>
+                        <p class="card-text mb-2">@item.Competition.Date.ToString("dd.MM.yyyy") · @item.Competition.Location</p>
+                        <p class="card-text mb-2 free-places">Вільних місць: @item.FreePlaces з @item.Competition.MaxParticipants</p>
+                        <partial name="_StatusBadge" model="item.Status" />
+                    </div>
+                </div>
             </div>
-        </div>
+        }
     </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title">Танцюристи</h5>
-                <p class="card-text">Усього: @ViewData["DancerCount"]</p>
-                <a class="btn btn-primary" asp-controller="Dancers" asp-action="Index">Перейти до танцюристів</a>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card">
-            <div class="card-body">
-                <h5 class="card-title">Клуби</h5>
-                <p class="card-text">Усього: @ViewData["ClubCount"]</p>
-                <a class="btn btn-primary" asp-controller="Clubs" asp-action="Index">Перейти до клубів</a>
-            </div>
-        </div>
-    </div>
+}
+
+<div class="summary-row">
+    <a asp-controller="Competitions" asp-action="Index">Змагань: <strong id="competition-count">@ViewData["CompetitionCount"]</strong></a>
+    <a asp-controller="Dancers" asp-action="Index">Танцюристів: <strong id="dancer-count">@ViewData["DancerCount"]</strong></a>
+    <a asp-controller="Clubs" asp-action="Index">Клубів: <strong id="club-count">@ViewData["ClubCount"]</strong></a>
 </div>

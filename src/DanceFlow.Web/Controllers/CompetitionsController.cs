@@ -10,7 +10,7 @@ public class CompetitionsController(ICompetitionService competitionService, IReg
     public IActionResult Index(string? search)
     {
         ViewData["Search"] = search;
-        return View(competitionService.Search(search));
+        return View(competitionService.GetListItems(search));
     }
 
     public IActionResult Details(int id)
@@ -21,11 +21,13 @@ public class CompetitionsController(ICompetitionService competitionService, IReg
             return NotFound();
         }
 
+        var participants = registrationService.GetParticipants(id);
         return View(new CompetitionDetailsViewModel
         {
             Competition = competition,
-            Participants = registrationService.GetParticipants(id),
-            AvailableDancers = registrationService.GetAvailableDancers(id)
+            Participants = participants,
+            AvailableDancers = registrationService.GetAvailableDancers(id),
+            Status = competitionService.GetRegistrationStatus(competition, participants.Count)
         });
     }
 

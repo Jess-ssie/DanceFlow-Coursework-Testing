@@ -33,6 +33,40 @@ public class CompetitionService(
             .ToList();
     }
 
+    public List<CompetitionListItem> GetListItems(string? query) => ToListItems(Search(query));
+
+    public List<CompetitionListItem> GetUpcoming(int count)
+    {
+        var today = Today;
+        var upcoming = competitions.GetAll()
+            .Where(c => c.Date.Date >= today)
+            .OrderBy(c => c.Date)
+            .Take(count)
+            .ToList();
+        return ToListItems(upcoming);
+    }
+
+    public RegistrationStatus GetRegistrationStatus(Competition competition, int registeredCount) =>
+        RegistrationRules.GetStatus(competition, registeredCount, Today,
+            options.Value.RegistrationClosesDaysBeforeCompetition);
+
+    private DateTime Today => timeProvider.GetLocalNow().Date;
+
+    private List<CompetitionListItem> ToListItems(List<Competition> list)
+    {
+        var counts = registrations.CountByCompetition();
+        return list.Select(c =>
+        {
+            var registered = counts.GetValueOrDefault(c.Id);
+            return new CompetitionListItem
+            {
+                Competition = c,
+                RegisteredCount = registered,
+                Status = GetRegistrationStatus(c, registered)
+            };
+        }).ToList();
+    }
+
     public OperationResult Create(CompetitionFormModel form)
     {
         ArgumentNullException.ThrowIfNull(form);

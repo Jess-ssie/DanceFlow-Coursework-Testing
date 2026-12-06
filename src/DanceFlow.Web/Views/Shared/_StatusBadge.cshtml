@@ -1,0 +1,11 @@
+@model RegistrationStatus
+@{
+    var (text, css) = Model switch
+    {
+        RegistrationStatus.Open => ("Реєстрація відкрита", "status-open"),
+        RegistrationStatus.Full => ("Місць немає", "status-full"),
+        RegistrationStatus.Closed => ("Реєстрацію закрито", "status-closed"),
+        _ => ("Завершено", "status-finished")
+    };
+}
+<span class="status-badge @css" data-status="@Model">@text</span>

@@ -8,7 +8,8 @@ namespace DanceFlow.Web.Services;
 public class DancerService(
     IDancerRepository dancers,
     IClubRepository clubs,
-    IValidator<DancerFormModel> validator) : IDancerService
+    IValidator<DancerFormModel> validator
+) : IDancerService
 {
     public List<Dancer> GetAll() => dancers.GetAll();
 
@@ -25,7 +26,8 @@ public class DancerService(
         var text = query.Trim();
         return all.Where(d =>
                 d.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
-                || (d.Club?.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false))
+                || (d.Club?.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ?? false)
+            )
             .ToList();
     }
 
@@ -63,7 +65,9 @@ public class DancerService(
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {
-            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+            return OperationResult.Fail(
+                validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage))
+            );
         }
 
         if (clubs.GetById(form.ClubId!.Value) is null)
@@ -74,10 +78,11 @@ public class DancerService(
         return null;
     }
 
-    private static Dancer ToEntity(DancerFormModel form) => new()
-    {
-        Name = form.Name!.Trim(),
-        Age = form.Age!.Value,
-        ClubId = form.ClubId!.Value
-    };
+    private static Dancer ToEntity(DancerFormModel form) =>
+        new()
+        {
+            Name = form.Name!.Trim(),
+            Age = form.Age!.Value,
+            ClubId = form.ClubId!.Value,
+        };
 }

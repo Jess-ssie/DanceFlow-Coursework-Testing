@@ -10,7 +10,8 @@ public class RegistrationService(
     ICompetitionRepository competitions,
     IDancerRepository dancers,
     IOptions<CompetitionOptions> options,
-    TimeProvider timeProvider) : IRegistrationService
+    TimeProvider timeProvider
+) : IRegistrationService
 {
     public List<Dancer> GetParticipants(int competitionId) =>
         dancers.GetByIds(registrations.GetDancerIdsByCompetitionId(competitionId));
@@ -35,27 +36,39 @@ public class RegistrationService(
         var closingDays = options.Value.RegistrationClosesDaysBeforeCompetition;
         if (RegistrationRules.IsClosed(competition, timeProvider.GetLocalNow().Date, closingDays))
         {
-            return OperationResult.Fail(string.Empty,
-                $"Реєстрація закривається за {closingDays} дн. до початку змагання.");
+            return OperationResult.Fail(
+                string.Empty,
+                $"Реєстрація закривається за {closingDays} дн. до початку змагання."
+            );
         }
 
         if (registrations.Exists(competitionId, dancerId))
         {
-            return OperationResult.Fail(string.Empty, "Танцюрист уже зареєстрований на це змагання.");
+            return OperationResult.Fail(
+                string.Empty,
+                "Танцюрист уже зареєстрований на це змагання."
+            );
         }
 
-        var sameDayCompetition = competitions.GetByIds(registrations.GetCompetitionIdsByDancerId(dancerId))
+        var sameDayCompetition = competitions
+            .GetByIds(registrations.GetCompetitionIdsByDancerId(dancerId))
             .FirstOrDefault(c => c.Id != competitionId && c.Date.Date == competition.Date.Date);
         if (sameDayCompetition is not null)
         {
-            return OperationResult.Fail(string.Empty,
-                $"Танцюрист уже зареєстрований на інше змагання цього дня: «{sameDayCompetition.Name}».");
+            return OperationResult.Fail(
+                string.Empty,
+                $"Танцюрист уже зареєстрований на інше змагання цього дня: «{sameDayCompetition.Name}»."
+            );
         }
 
-        if (RegistrationRules.IsFull(competition, registrations.CountByCompetitionId(competitionId)))
+        if (
+            RegistrationRules.IsFull(competition, registrations.CountByCompetitionId(competitionId))
+        )
         {
-            return OperationResult.Fail(string.Empty,
-                $"Досягнуто ліміту учасників ({competition.MaxParticipants}).");
+            return OperationResult.Fail(
+                string.Empty,
+                $"Досягнуто ліміту учасників ({competition.MaxParticipants})."
+            );
         }
 
         registrations.Add(new Registration { CompetitionId = competitionId, DancerId = dancerId });
@@ -63,5 +76,7 @@ public class RegistrationService(
     }
 
     public OperationResult Cancel(int competitionId, int dancerId) =>
-        registrations.Delete(competitionId, dancerId) ? OperationResult.Success() : OperationResult.NotFound();
+        registrations.Delete(competitionId, dancerId)
+            ? OperationResult.Success()
+            : OperationResult.NotFound();
 }

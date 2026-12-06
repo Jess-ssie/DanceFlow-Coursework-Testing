@@ -4,8 +4,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DanceFlow.Web.Controllers;
 
-public class CompetitionsController(ICompetitionService competitionService, IRegistrationService registrationService)
-    : Controller
+public class CompetitionsController(
+    ICompetitionService competitionService,
+    IRegistrationService registrationService
+) : Controller
 {
     public IActionResult Index(string? search)
     {
@@ -22,13 +24,15 @@ public class CompetitionsController(ICompetitionService competitionService, IReg
         }
 
         var participants = registrationService.GetParticipants(id);
-        return View(new CompetitionDetailsViewModel
-        {
-            Competition = competition,
-            Participants = participants,
-            AvailableDancers = registrationService.GetAvailableDancers(id),
-            Status = competitionService.GetRegistrationStatus(competition, participants.Count)
-        });
+        return View(
+            new CompetitionDetailsViewModel
+            {
+                Competition = competition,
+                Participants = participants,
+                AvailableDancers = registrationService.GetAvailableDancers(id),
+                Status = competitionService.GetRegistrationStatus(competition, participants.Count),
+            }
+        );
     }
 
     public IActionResult Create() => View(new CompetitionFormModel());
@@ -61,13 +65,15 @@ public class CompetitionsController(ICompetitionService competitionService, IReg
             return NotFound();
         }
 
-        return View(new CompetitionFormModel
-        {
-            Name = competition.Name,
-            Date = competition.Date,
-            Location = competition.Location,
-            MaxParticipants = competition.MaxParticipants
-        });
+        return View(
+            new CompetitionFormModel
+            {
+                Name = competition.Name,
+                Date = competition.Date,
+                Location = competition.Location,
+                MaxParticipants = competition.MaxParticipants,
+            }
+        );
     }
 
     [HttpPost]

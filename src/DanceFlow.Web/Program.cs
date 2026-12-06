@@ -12,7 +12,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddDbContext<DanceFlowDbContext>(options =>
-    options.UseSqlite(builder.Configuration.GetConnectionString("DanceFlow")));
+    options.UseSqlite(builder.Configuration.GetConnectionString("DanceFlow"))
+);
 
 builder.Services.Configure<CompetitionOptions>(builder.Configuration.GetSection("Competitions"));
 builder.Services.AddSingleton(TimeProvider.System);
@@ -46,9 +47,7 @@ app.UseStatusCodePagesWithReExecute("/Home/PageNotFound");
 app.UseRouting();
 app.UseAuthorization();
 app.MapStaticAssets();
-app.MapControllerRoute(
-        name: "default",
-        pattern: "{controller=Home}/{action=Index}/{id?}")
+app.MapControllerRoute(name: "default", pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
 app.Run();

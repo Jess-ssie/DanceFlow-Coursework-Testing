@@ -21,7 +21,8 @@ public class DanceFlowDbContext(DbContextOptions<DanceFlowDbContext> options) : 
         modelBuilder.Entity<Dancer>(entity =>
         {
             entity.Property(d => d.Name).HasMaxLength(100);
-            entity.HasOne(d => d.Club)
+            entity
+                .HasOne(d => d.Club)
                 .WithMany()
                 .HasForeignKey(d => d.ClubId)
                 .OnDelete(DeleteBehavior.Restrict);
@@ -33,19 +34,22 @@ public class DanceFlowDbContext(DbContextOptions<DanceFlowDbContext> options) : 
             entity.Property(c => c.Location).HasMaxLength(100);
         });
 
-        modelBuilder.Entity<Registration>()
+        modelBuilder
+            .Entity<Registration>()
             .HasOne<Competition>()
             .WithMany()
             .HasForeignKey(r => r.CompetitionId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<Registration>()
+        modelBuilder
+            .Entity<Registration>()
             .HasOne<Dancer>()
             .WithMany()
             .HasForeignKey(r => r.DancerId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        modelBuilder.Entity<Registration>()
+        modelBuilder
+            .Entity<Registration>()
             .HasIndex(r => new { r.CompetitionId, r.DancerId })
             .IsUnique();
     }

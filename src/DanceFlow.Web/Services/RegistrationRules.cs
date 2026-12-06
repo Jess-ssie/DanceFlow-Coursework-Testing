@@ -10,7 +10,12 @@ public static class RegistrationRules
     public static bool IsFull(Competition competition, int registeredCount) =>
         registeredCount >= competition.MaxParticipants;
 
-    public static RegistrationStatus GetStatus(Competition competition, int registeredCount, DateTime today, int closingDays)
+    public static RegistrationStatus GetStatus(
+        Competition competition,
+        int registeredCount,
+        DateTime today,
+        int closingDays
+    )
     {
         if (competition.Date.Date < today.Date)
         {
@@ -22,6 +27,8 @@ public static class RegistrationRules
             return RegistrationStatus.Closed;
         }
 
-        return IsFull(competition, registeredCount) ? RegistrationStatus.Full : RegistrationStatus.Open;
+        return IsFull(competition, registeredCount)
+            ? RegistrationStatus.Full
+            : RegistrationStatus.Open;
     }
 }

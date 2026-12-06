@@ -18,7 +18,10 @@ public class CompetitionsControllerTests
 
     public CompetitionsControllerTests()
     {
-        _controller = new CompetitionsController(_competitionServiceMock.Object, _registrationServiceMock.Object).WithTempData();
+        _controller = new CompetitionsController(
+            _competitionServiceMock.Object,
+            _registrationServiceMock.Object
+        ).WithTempData();
     }
 
     /// <summary>
@@ -28,15 +31,21 @@ public class CompetitionsControllerTests
     public void Details_ExistingCompetition_ReturnsDetailsModel()
     {
         // Arrange
-        _competitionServiceMock.Setup(s => s.GetById(1)).Returns(new Competition { Id = 1, Name = "Kyiv Open" });
+        _competitionServiceMock
+            .Setup(s => s.GetById(1))
+            .Returns(new Competition { Id = 1, Name = "Kyiv Open" });
         _registrationServiceMock.Setup(s => s.GetParticipants(1)).Returns([new Dancer { Id = 2 }]);
-        _registrationServiceMock.Setup(s => s.GetAvailableDancers(1)).Returns([new Dancer { Id = 3 }, new Dancer { Id = 4 }]);
+        _registrationServiceMock
+            .Setup(s => s.GetAvailableDancers(1))
+            .Returns([new Dancer { Id = 3 }, new Dancer { Id = 4 }]);
 
         // Act
         var result = _controller.Details(1);
 
         // Assert
-        var model = Assert.IsType<CompetitionDetailsViewModel>(Assert.IsType<ViewResult>(result).Model);
+        var model = Assert.IsType<CompetitionDetailsViewModel>(
+            Assert.IsType<ViewResult>(result).Model
+        );
         Assert.Equal("Kyiv Open", model.Competition.Name);
         Assert.Single(model.Participants);
         Assert.Equal(2, model.AvailableDancers.Count);
@@ -69,7 +78,8 @@ public class CompetitionsControllerTests
     public void Register_Failure_ShowsErrorMessage()
     {
         // Arrange
-        _registrationServiceMock.Setup(s => s.Register(1, 2))
+        _registrationServiceMock
+            .Setup(s => s.Register(1, 2))
             .Returns(OperationResult.Fail(string.Empty, "Досягнуто ліміту учасників (2)."));
 
         // Act
@@ -104,9 +114,20 @@ public class CompetitionsControllerTests
     public void Create_Post_DateError_ReturnsFormWithDateError()
     {
         // Arrange
-        var form = new CompetitionFormModel { Name = "Kyiv Open", Location = "Київ", MaxParticipants = 10 };
-        _competitionServiceMock.Setup(s => s.Create(form))
-            .Returns(OperationResult.Fail(nameof(CompetitionFormModel.Date), "Змагання потрібно планувати щонайменше за 7 дн. до проведення."));
+        var form = new CompetitionFormModel
+        {
+            Name = "Kyiv Open",
+            Location = "Київ",
+            MaxParticipants = 10,
+        };
+        _competitionServiceMock
+            .Setup(s => s.Create(form))
+            .Returns(
+                OperationResult.Fail(
+                    nameof(CompetitionFormModel.Date),
+                    "Змагання потрібно планувати щонайменше за 7 дн. до проведення."
+                )
+            );
 
         // Act
         var result = _controller.Create(form);

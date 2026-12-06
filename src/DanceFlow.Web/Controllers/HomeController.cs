@@ -8,7 +8,8 @@ namespace DanceFlow.Web.Controllers;
 public class HomeController(
     ICompetitionService competitionService,
     IDancerService dancerService,
-    IClubService clubService) : Controller
+    IClubService clubService
+) : Controller
 {
     public const int UpcomingCount = 3;
 
@@ -28,5 +29,7 @@ public class HomeController(
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error() =>
-        View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        View(
+            new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier }
+        );
 }

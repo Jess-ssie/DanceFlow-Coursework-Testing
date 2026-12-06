@@ -8,7 +8,8 @@ namespace DanceFlow.Web.Controllers;
 public class DancersController(
     IDancerService dancerService,
     IClubService clubService,
-    IRegistrationService registrationService) : Controller
+    IRegistrationService registrationService
+) : Controller
 {
     public IActionResult Index(string? search)
     {
@@ -24,11 +25,13 @@ public class DancersController(
             return NotFound();
         }
 
-        return View(new DancerDetailsViewModel
-        {
-            Dancer = dancer,
-            Competitions = registrationService.GetCompetitionsOfDancer(id)
-        });
+        return View(
+            new DancerDetailsViewModel
+            {
+                Dancer = dancer,
+                Competitions = registrationService.GetCompetitionsOfDancer(id),
+            }
+        );
     }
 
     public IActionResult Create()
@@ -66,7 +69,14 @@ public class DancersController(
         }
 
         LoadClubs();
-        return View(new DancerFormModel { Name = dancer.Name, Age = dancer.Age, ClubId = dancer.ClubId });
+        return View(
+            new DancerFormModel
+            {
+                Name = dancer.Name,
+                Age = dancer.Age,
+                ClubId = dancer.ClubId,
+            }
+        );
     }
 
     [HttpPost]
@@ -115,7 +125,8 @@ public class DancersController(
 
     private void LoadClubs()
     {
-        ViewData["Clubs"] = clubService.GetAll()
+        ViewData["Clubs"] = clubService
+            .GetAll()
             .Select(c => new SelectListItem($"{c.Name} ({c.City})", c.Id.ToString()))
             .ToList();
     }

@@ -21,10 +21,19 @@ public class RegistrationRulesTests
     [InlineData(4, 9, 10, RegistrationStatus.Open)]
     [InlineData(4, 10, 10, RegistrationStatus.Full)]
     [InlineData(30, 12, 10, RegistrationStatus.Full)]
-    public void GetStatus_ReturnsExpectedStatus(int daysFromToday, int registered, int max, RegistrationStatus expected)
+    public void GetStatus_ReturnsExpectedStatus(
+        int daysFromToday,
+        int registered,
+        int max,
+        RegistrationStatus expected
+    )
     {
         // Arrange
-        var competition = new Competition { Date = Today.AddDays(daysFromToday), MaxParticipants = max };
+        var competition = new Competition
+        {
+            Date = Today.AddDays(daysFromToday),
+            MaxParticipants = max,
+        };
 
         // Act
         var status = RegistrationRules.GetStatus(competition, registered, Today, closingDays: 3);

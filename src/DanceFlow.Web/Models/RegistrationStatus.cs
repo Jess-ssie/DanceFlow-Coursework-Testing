@@ -5,5 +5,5 @@ public enum RegistrationStatus
     Open,
     Full,
     Closed,
-    Finished
+    Finished,
 }

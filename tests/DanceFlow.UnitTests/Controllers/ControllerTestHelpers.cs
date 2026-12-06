@@ -7,9 +7,13 @@ namespace DanceFlow.UnitTests.Controllers;
 
 internal static class ControllerTestHelpers
 {
-    public static T WithTempData<T>(this T controller) where T : Controller
+    public static T WithTempData<T>(this T controller)
+        where T : Controller
     {
-        controller.TempData = new TempDataDictionary(new DefaultHttpContext(), Mock.Of<ITempDataProvider>());
+        controller.TempData = new TempDataDictionary(
+            new DefaultHttpContext(),
+            Mock.Of<ITempDataProvider>()
+        );
         return controller;
     }
 }

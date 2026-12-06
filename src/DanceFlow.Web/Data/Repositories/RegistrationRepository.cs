@@ -6,17 +6,23 @@ namespace DanceFlow.Web.Data.Repositories;
 public class RegistrationRepository(DanceFlowDbContext context) : IRegistrationRepository
 {
     public List<int> GetDancerIdsByCompetitionId(int competitionId) =>
-        context.Registrations.Where(r => r.CompetitionId == competitionId).Select(r => r.DancerId).ToList();
+        context
+            .Registrations.Where(r => r.CompetitionId == competitionId)
+            .Select(r => r.DancerId)
+            .ToList();
 
     public List<int> GetCompetitionIdsByDancerId(int dancerId) =>
-        context.Registrations.Where(r => r.DancerId == dancerId).Select(r => r.CompetitionId).ToList();
+        context
+            .Registrations.Where(r => r.DancerId == dancerId)
+            .Select(r => r.CompetitionId)
+            .ToList();
 
     public int CountByCompetitionId(int competitionId) =>
         context.Registrations.Count(r => r.CompetitionId == competitionId);
 
     public Dictionary<int, int> CountByCompetition() =>
-        context.Registrations
-            .GroupBy(r => r.CompetitionId)
+        context
+            .Registrations.GroupBy(r => r.CompetitionId)
             .Select(g => new { CompetitionId = g.Key, Count = g.Count() })
             .ToDictionary(x => x.CompetitionId, x => x.Count);
 
@@ -30,7 +36,7 @@ public class RegistrationRepository(DanceFlowDbContext context) : IRegistrationR
     }
 
     public bool Delete(int competitionId, int dancerId) =>
-        context.Registrations
-            .Where(r => r.CompetitionId == competitionId && r.DancerId == dancerId)
+        context
+            .Registrations.Where(r => r.CompetitionId == competitionId && r.DancerId == dancerId)
             .ExecuteDelete() > 0;
 }

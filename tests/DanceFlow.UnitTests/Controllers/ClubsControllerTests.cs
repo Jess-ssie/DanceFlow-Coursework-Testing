@@ -31,7 +31,10 @@ public class ClubsControllerTests
         var result = _controller.DeleteConfirmed(1);
 
         // Assert
-        Assert.Equal(nameof(ClubsController.Index), Assert.IsType<RedirectToActionResult>(result).ActionName);
+        Assert.Equal(
+            nameof(ClubsController.Index),
+            Assert.IsType<RedirectToActionResult>(result).ActionName
+        );
         Assert.Equal("Клуб видалено.", _controller.TempData["Success"]);
     }
 
@@ -42,8 +45,14 @@ public class ClubsControllerTests
     public void DeleteConfirmed_ClubWithDancers_RedirectsToDetailsWithError()
     {
         // Arrange
-        _clubServiceMock.Setup(s => s.Delete(1))
-            .Returns(OperationResult.Fail(string.Empty, "Не можна видалити клуб, у якому є танцюристи (2)."));
+        _clubServiceMock
+            .Setup(s => s.Delete(1))
+            .Returns(
+                OperationResult.Fail(
+                    string.Empty,
+                    "Не можна видалити клуб, у якому є танцюристи (2)."
+                )
+            );
 
         // Act
         var result = _controller.DeleteConfirmed(1);
@@ -51,7 +60,10 @@ public class ClubsControllerTests
         // Assert
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(ClubsController.Details), redirect.ActionName);
-        Assert.Equal("Не можна видалити клуб, у якому є танцюристи (2).", _controller.TempData["Error"]);
+        Assert.Equal(
+            "Не можна видалити клуб, у якому є танцюристи (2).",
+            _controller.TempData["Error"]
+        );
     }
 
     /// <summary>

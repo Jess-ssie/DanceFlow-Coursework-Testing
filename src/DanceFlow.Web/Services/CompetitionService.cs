@@ -12,7 +12,8 @@ public class CompetitionService(
     IRegistrationRepository registrations,
     IValidator<CompetitionFormModel> validator,
     IOptions<CompetitionOptions> options,
-    TimeProvider timeProvider) : ICompetitionService
+    TimeProvider timeProvider
+) : ICompetitionService
 {
     public List<Competition> GetAll() => competitions.GetAll();
 
@@ -29,7 +30,8 @@ public class CompetitionService(
         var text = query.Trim();
         return all.Where(c =>
                 c.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
-                || c.Location.Contains(text, StringComparison.OrdinalIgnoreCase))
+                || c.Location.Contains(text, StringComparison.OrdinalIgnoreCase)
+            )
             .ToList();
     }
 
@@ -38,7 +40,8 @@ public class CompetitionService(
     public List<CompetitionListItem> GetUpcoming(int count)
     {
         var today = Today;
-        var upcoming = competitions.GetAll()
+        var upcoming = competitions
+            .GetAll()
             .Where(c => c.Date.Date >= today)
             .OrderBy(c => c.Date)
             .Take(count)
@@ -47,8 +50,12 @@ public class CompetitionService(
     }
 
     public RegistrationStatus GetRegistrationStatus(Competition competition, int registeredCount) =>
-        RegistrationRules.GetStatus(competition, registeredCount, Today,
-            options.Value.RegistrationClosesDaysBeforeCompetition);
+        RegistrationRules.GetStatus(
+            competition,
+            registeredCount,
+            Today,
+            options.Value.RegistrationClosesDaysBeforeCompetition
+        );
 
     private DateTime Today => timeProvider.GetLocalNow().Date;
 
@@ -56,15 +63,16 @@ public class CompetitionService(
     {
         var counts = registrations.CountByCompetition();
         return list.Select(c =>
-        {
-            var registered = counts.GetValueOrDefault(c.Id);
-            return new CompetitionListItem
             {
-                Competition = c,
-                RegisteredCount = registered,
-                Status = GetRegistrationStatus(c, registered)
-            };
-        }).ToList();
+                var registered = counts.GetValueOrDefault(c.Id);
+                return new CompetitionListItem
+                {
+                    Competition = c,
+                    RegisteredCount = registered,
+                    Status = GetRegistrationStatus(c, registered),
+                };
+            })
+            .ToList();
     }
 
     public OperationResult Create(CompetitionFormModel form)
@@ -74,7 +82,9 @@ public class CompetitionService(
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {
-            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+            return OperationResult.Fail(
+                validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage))
+            );
         }
 
         var competition = ToEntity(form);
@@ -100,7 +110,9 @@ public class CompetitionService(
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {
-            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+            return OperationResult.Fail(
+                validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage))
+            );
         }
 
         var existing = competitions.GetById(id);
@@ -127,36 +139,52 @@ public class CompetitionService(
             var busyParticipants = CountParticipantsBusyOn(id, updated.Date);
             if (busyParticipants > 0)
             {
-                return OperationResult.Fail(nameof(CompetitionFormModel.Date),
-                    $"Неможливо змінити дату: учасники вже зареєстровані на інші змагання цього дня ({busyParticipants}).");
+                return OperationResult.Fail(
+                    nameof(CompetitionFormModel.Date),
+                    $"Неможливо змінити дату: учасники вже зареєстровані на інші змагання цього дня ({busyParticipants})."
+                );
             }
         }
 
         var registeredCount = registrations.CountByCompetitionId(id);
         if (updated.MaxParticipants < registeredCount)
         {
-            return OperationResult.Fail(nameof(CompetitionFormModel.MaxParticipants),
-                $"Ліміт не може бути меншим за кількість уже зареєстрованих учасників ({registeredCount}).");
+            return OperationResult.Fail(
+                nameof(CompetitionFormModel.MaxParticipants),
+                $"Ліміт не може бути меншим за кількість уже зареєстрованих учасників ({registeredCount})."
+            );
         }
 
-        return competitions.Update(updated) ? OperationResult.Success() : OperationResult.NotFound();
+        return competitions.Update(updated)
+            ? OperationResult.Success()
+            : OperationResult.NotFound();
     }
 
     public bool Delete(int id) => competitions.Delete(id);
 
     private bool IsDuplicate(Competition competition) =>
-        competitions.GetAll().Any(other =>
-            other.Id != competition.Id
-            && other.Date.Date == competition.Date.Date
-            && string.Equals(other.Name, competition.Name, StringComparison.OrdinalIgnoreCase));
+        competitions
+            .GetAll()
+            .Any(other =>
+                other.Id != competition.Id
+                && other.Date.Date == competition.Date.Date
+                && string.Equals(other.Name, competition.Name, StringComparison.OrdinalIgnoreCase)
+            );
 
     private int CountParticipantsBusyOn(int competitionId, DateTime date) =>
-        registrations.GetDancerIdsByCompetitionId(competitionId).Count(dancerId =>
-            competitions.GetByIds(registrations.GetCompetitionIdsByDancerId(dancerId))
-                .Any(c => c.Id != competitionId && c.Date.Date == date.Date));
+        registrations
+            .GetDancerIdsByCompetitionId(competitionId)
+            .Count(dancerId =>
+                competitions
+                    .GetByIds(registrations.GetCompetitionIdsByDancerId(dancerId))
+                    .Any(c => c.Id != competitionId && c.Date.Date == date.Date)
+            );
 
     private static OperationResult DuplicateError() =>
-        OperationResult.Fail(nameof(CompetitionFormModel.Name), "Змагання з такою назвою на цю дату вже існує.");
+        OperationResult.Fail(
+            nameof(CompetitionFormModel.Name),
+            "Змагання з такою назвою на цю дату вже існує."
+        );
 
     private string? GetDateError(DateTime date)
     {
@@ -166,7 +194,9 @@ public class CompetitionService(
 
         if (daysUntilCompetition < 0)
         {
-            return settings.AllowPastCompetitions ? null : "Створювати змагання з датою в минулому заборонено.";
+            return settings.AllowPastCompetitions
+                ? null
+                : "Створювати змагання з датою в минулому заборонено.";
         }
 
         if (daysUntilCompetition < settings.MinCompetitionAdvanceDays)
@@ -177,11 +207,12 @@ public class CompetitionService(
         return null;
     }
 
-    private static Competition ToEntity(CompetitionFormModel form) => new()
-    {
-        Name = form.Name!.Trim(),
-        Date = form.Date!.Value.Date,
-        Location = form.Location!.Trim(),
-        MaxParticipants = form.MaxParticipants!.Value
-    };
+    private static Competition ToEntity(CompetitionFormModel form) =>
+        new()
+        {
+            Name = form.Name!.Trim(),
+            Date = form.Date!.Value.Date,
+            Location = form.Location!.Trim(),
+            MaxParticipants = form.MaxParticipants!.Value,
+        };
 }

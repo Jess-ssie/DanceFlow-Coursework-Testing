@@ -18,9 +18,31 @@ public class ClubServiceTests
 
     public ClubServiceTests()
     {
-        _clubRepositoryMock.Setup(c => c.GetAll()).Returns([new Club { Id = 1, Name = "Грація", City = "Київ" }]);
-        _clubRepositoryMock.Setup(c => c.GetById(1)).Returns(new Club { Id = 1, Name = "Грація", City = "Київ" });
-        _service = new ClubService(_clubRepositoryMock.Object, _dancerRepositoryMock.Object, new ClubFormValidator());
+        _clubRepositoryMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Club
+                {
+                    Id = 1,
+                    Name = "Грація",
+                    City = "Київ",
+                },
+            ]);
+        _clubRepositoryMock
+            .Setup(c => c.GetById(1))
+            .Returns(
+                new Club
+                {
+                    Id = 1,
+                    Name = "Грація",
+                    City = "Київ",
+                }
+            );
+        _service = new ClubService(
+            _clubRepositoryMock.Object,
+            _dancerRepositoryMock.Object,
+            new ClubFormValidator()
+        );
     }
 
     /// <summary>
@@ -37,7 +59,10 @@ public class ClubServiceTests
 
         // Assert
         Assert.True(result.Succeeded);
-        _clubRepositoryMock.Verify(c => c.Add(It.Is<Club>(x => x.Name == "Вальс" && x.City == "Львів")), Times.Once);
+        _clubRepositoryMock.Verify(
+            c => c.Add(It.Is<Club>(x => x.Name == "Вальс" && x.City == "Львів")),
+            Times.Once
+        );
     }
 
     /// <summary>
@@ -56,7 +81,10 @@ public class ClubServiceTests
         var result = _service.Create(form);
 
         // Assert
-        Assert.Equal("Клуб з такою назвою в цьому місті вже існує.", Assert.Single(result.Errors).Message);
+        Assert.Equal(
+            "Клуб з такою назвою в цьому місті вже існує.",
+            Assert.Single(result.Errors).Message
+        );
         _clubRepositoryMock.Verify(c => c.Add(It.IsAny<Club>()), Times.Never);
     }
 

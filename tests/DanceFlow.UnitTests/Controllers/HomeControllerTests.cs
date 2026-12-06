@@ -24,13 +24,23 @@ public class HomeControllerTests
         var dancerService = new Mock<IDancerService>();
         var clubService = new Mock<IClubService>();
         competitionService.Setup(s => s.GetAll()).Returns([new Competition(), new Competition()]);
-        competitionService.Setup(s => s.GetUpcoming(3)).Returns(
-        [
-            new CompetitionListItem { Competition = new Competition { Name = "Kyiv Open" }, RegisteredCount = 0, Status = RegistrationStatus.Open }
-        ]);
+        competitionService
+            .Setup(s => s.GetUpcoming(3))
+            .Returns([
+                new CompetitionListItem
+                {
+                    Competition = new Competition { Name = "Kyiv Open" },
+                    RegisteredCount = 0,
+                    Status = RegistrationStatus.Open,
+                },
+            ]);
         dancerService.Setup(s => s.GetAll()).Returns([new Dancer()]);
         clubService.Setup(s => s.GetAll()).Returns([]);
-        var controller = new HomeController(competitionService.Object, dancerService.Object, clubService.Object);
+        var controller = new HomeController(
+            competitionService.Object,
+            dancerService.Object,
+            clubService.Object
+        );
 
         // Act
         var result = controller.Index();
@@ -52,9 +62,12 @@ public class HomeControllerTests
     {
         // Arrange
         var controller = new HomeController(
-            Mock.Of<ICompetitionService>(), Mock.Of<IDancerService>(), Mock.Of<IClubService>())
+            Mock.Of<ICompetitionService>(),
+            Mock.Of<IDancerService>(),
+            Mock.Of<IClubService>()
+        )
         {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
 
         // Act

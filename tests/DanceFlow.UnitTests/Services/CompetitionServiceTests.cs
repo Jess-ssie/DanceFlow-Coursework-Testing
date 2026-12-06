@@ -25,39 +25,59 @@ public class CompetitionServiceTests
     {
         _competitionRepositoryMock.Setup(c => c.GetAll()).Returns([]);
         _competitionRepositoryMock.Setup(c => c.GetByIds(It.IsAny<IEnumerable<int>>())).Returns([]);
-        _registrationRepositoryMock.Setup(r => r.GetDancerIdsByCompetitionId(It.IsAny<int>())).Returns([]);
-        _registrationRepositoryMock.Setup(r => r.GetCompetitionIdsByDancerId(It.IsAny<int>())).Returns([]);
+        _registrationRepositoryMock
+            .Setup(r => r.GetDancerIdsByCompetitionId(It.IsAny<int>()))
+            .Returns([]);
+        _registrationRepositoryMock
+            .Setup(r => r.GetCompetitionIdsByDancerId(It.IsAny<int>()))
+            .Returns([]);
         _service = CreateService(new CompetitionOptions());
     }
 
     private CompetitionService CreateService(CompetitionOptions settings)
     {
-        var timeProvider = new FakeTimeProvider(new DateTimeOffset(Today.AddHours(12), TimeSpan.Zero));
+        var timeProvider = new FakeTimeProvider(
+            new DateTimeOffset(Today.AddHours(12), TimeSpan.Zero)
+        );
         return new CompetitionService(
-            _competitionRepositoryMock.Object, _registrationRepositoryMock.Object, new CompetitionFormValidator(), Options.Create(settings), timeProvider);
+            _competitionRepositoryMock.Object,
+            _registrationRepositoryMock.Object,
+            new CompetitionFormValidator(),
+            Options.Create(settings),
+            timeProvider
+        );
     }
 
     private void SetupExistingCompetition(int registeredCount = 0, int daysFromToday = 30)
     {
-        _competitionRepositoryMock.Setup(c => c.GetById(1)).Returns(new Competition
-        {
-            Id = 1,
-            Name = "Kyiv Open",
-            Date = Today.AddDays(daysFromToday),
-            Location = "Київ",
-            MaxParticipants = 10
-        });
+        _competitionRepositoryMock
+            .Setup(c => c.GetById(1))
+            .Returns(
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Kyiv Open",
+                    Date = Today.AddDays(daysFromToday),
+                    Location = "Київ",
+                    MaxParticipants = 10,
+                }
+            );
         _competitionRepositoryMock.Setup(c => c.Update(It.IsAny<Competition>())).Returns(true);
         _registrationRepositoryMock.Setup(r => r.CountByCompetitionId(1)).Returns(registeredCount);
     }
 
-    private static CompetitionFormModel Form(int daysFromToday = 30, int maxParticipants = 10, string name = "Kyiv Open") => new()
-    {
-        Name = name,
-        Date = Today.AddDays(daysFromToday),
-        Location = "Київ",
-        MaxParticipants = maxParticipants
-    };
+    private static CompetitionFormModel Form(
+        int daysFromToday = 30,
+        int maxParticipants = 10,
+        string name = "Kyiv Open"
+    ) =>
+        new()
+        {
+            Name = name,
+            Date = Today.AddDays(daysFromToday),
+            Location = "Київ",
+            MaxParticipants = maxParticipants,
+        };
 
     /// <summary>
     /// Змагання, заплановане щонайменше за 7 днів, створюється (межа 7 і значення за нею).
@@ -76,7 +96,10 @@ public class CompetitionServiceTests
 
         // Assert
         Assert.True(result.Succeeded);
-        _competitionRepositoryMock.Verify(c => c.Add(It.Is<Competition>(x => x.Date == Today.AddDays(daysFromToday))), Times.Once);
+        _competitionRepositoryMock.Verify(
+            c => c.Add(It.Is<Competition>(x => x.Date == Today.AddDays(daysFromToday))),
+            Times.Once
+        );
     }
 
     /// <summary>
@@ -114,7 +137,10 @@ public class CompetitionServiceTests
         var result = _service.Create(form);
 
         // Assert
-        Assert.Equal("Створювати змагання з датою в минулому заборонено.", Assert.Single(result.Errors).Message);
+        Assert.Equal(
+            "Створювати змагання з датою в минулому заборонено.",
+            Assert.Single(result.Errors).Message
+        );
     }
 
     /// <summary>
@@ -124,7 +150,9 @@ public class CompetitionServiceTests
     public void Create_PastDateWhenAllowedBySettings_AddsCompetition()
     {
         // Arrange
-        var permissiveService = CreateService(new CompetitionOptions { AllowPastCompetitions = true });
+        var permissiveService = CreateService(
+            new CompetitionOptions { AllowPastCompetitions = true }
+        );
 
         // Act
         var result = permissiveService.Create(Form(daysFromToday: -10));
@@ -140,7 +168,9 @@ public class CompetitionServiceTests
     public void Create_CustomMinimumAdvanceDays_UsesSettings()
     {
         // Arrange
-        var strictService = CreateService(new CompetitionOptions { MinCompetitionAdvanceDays = 14 });
+        var strictService = CreateService(
+            new CompetitionOptions { MinCompetitionAdvanceDays = 14 }
+        );
 
         // Act
         var result = strictService.Create(Form(daysFromToday: 13));
@@ -180,7 +210,10 @@ public class CompetitionServiceTests
 
         // Assert
         Assert.True(result.Succeeded);
-        _competitionRepositoryMock.Verify(c => c.Update(It.Is<Competition>(x => x.Name == "Kyiv Open 2026")), Times.Once);
+        _competitionRepositoryMock.Verify(
+            c => c.Update(It.Is<Competition>(x => x.Name == "Kyiv Open 2026")),
+            Times.Once
+        );
     }
 
     /// <summary>
@@ -207,14 +240,19 @@ public class CompetitionServiceTests
     public void Update_MissingCompetition_ReturnsNotFound()
     {
         // Arrange
-        _competitionRepositoryMock.Setup(c => c.GetById(It.IsAny<int>())).Returns((Competition?)null);
+        _competitionRepositoryMock
+            .Setup(c => c.GetById(It.IsAny<int>()))
+            .Returns((Competition?)null);
 
         // Act
         var result = _service.Update(99, Form());
 
         // Assert
         Assert.True(result.IsNotFound);
-        _registrationRepositoryMock.Verify(r => r.CountByCompetitionId(It.IsAny<int>()), Times.Never);
+        _registrationRepositoryMock.Verify(
+            r => r.CountByCompetitionId(It.IsAny<int>()),
+            Times.Never
+        );
     }
 
     /// <summary>
@@ -249,7 +287,10 @@ public class CompetitionServiceTests
 
         // Assert
         Assert.True(result.Succeeded);
-        _competitionRepositoryMock.Verify(c => c.Update(It.Is<Competition>(x => x.Id == 1 && x.MaxParticipants == 5)), Times.Once);
+        _competitionRepositoryMock.Verify(
+            c => c.Update(It.Is<Competition>(x => x.Id == 1 && x.MaxParticipants == 5)),
+            Times.Once
+        );
     }
 
     /// <summary>
@@ -262,8 +303,18 @@ public class CompetitionServiceTests
     public void Create_SameNameAndDate_ReturnsDuplicateError(string name)
     {
         // Arrange
-        _competitionRepositoryMock.Setup(c => c.GetAll()).Returns(
-            [new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 }]);
+        _competitionRepositoryMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Kyiv Open",
+                    Date = Today.AddDays(30),
+                    Location = "Київ",
+                    MaxParticipants = 10,
+                },
+            ]);
 
         // Act
         var result = _service.Create(Form(daysFromToday: 30, name: name));
@@ -282,8 +333,18 @@ public class CompetitionServiceTests
     public void Create_SameNameOnOtherDate_AddsCompetition()
     {
         // Arrange
-        _competitionRepositoryMock.Setup(c => c.GetAll()).Returns(
-            [new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 }]);
+        _competitionRepositoryMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Kyiv Open",
+                    Date = Today.AddDays(30),
+                    Location = "Київ",
+                    MaxParticipants = 10,
+                },
+            ]);
 
         // Act
         var result = _service.Create(Form(daysFromToday: 31));
@@ -301,17 +362,35 @@ public class CompetitionServiceTests
     {
         // Arrange
         SetupExistingCompetition();
-        _competitionRepositoryMock.Setup(c => c.GetAll()).Returns(
-        [
-            new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 },
-            new Competition { Id = 2, Name = "Кубок Лева", Date = Today.AddDays(30), Location = "Львів", MaxParticipants = 10 }
-        ]);
+        _competitionRepositoryMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Kyiv Open",
+                    Date = Today.AddDays(30),
+                    Location = "Київ",
+                    MaxParticipants = 10,
+                },
+                new Competition
+                {
+                    Id = 2,
+                    Name = "Кубок Лева",
+                    Date = Today.AddDays(30),
+                    Location = "Львів",
+                    MaxParticipants = 10,
+                },
+            ]);
 
         // Act
         var result = _service.Update(1, Form(name: "Кубок Лева"));
 
         // Assert
-        Assert.Equal("Змагання з такою назвою на цю дату вже існує.", Assert.Single(result.Errors).Message);
+        Assert.Equal(
+            "Змагання з такою назвою на цю дату вже існує.",
+            Assert.Single(result.Errors).Message
+        );
         _competitionRepositoryMock.Verify(c => c.Update(It.IsAny<Competition>()), Times.Never);
     }
 
@@ -323,8 +402,18 @@ public class CompetitionServiceTests
     {
         // Arrange
         SetupExistingCompetition();
-        _competitionRepositoryMock.Setup(c => c.GetAll()).Returns(
-            [new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 }]);
+        _competitionRepositoryMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Kyiv Open",
+                    Date = Today.AddDays(30),
+                    Location = "Київ",
+                    MaxParticipants = 10,
+                },
+            ]);
 
         // Act
         var result = _service.Update(1, Form());
@@ -337,11 +426,26 @@ public class CompetitionServiceTests
     {
         _registrationRepositoryMock.Setup(r => r.GetDancerIdsByCompetitionId(1)).Returns([7]);
         _registrationRepositoryMock.Setup(r => r.GetCompetitionIdsByDancerId(7)).Returns([1, 9]);
-        _competitionRepositoryMock.Setup(c => c.GetByIds(It.IsAny<IEnumerable<int>>())).Returns(
-        [
-            new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 },
-            new Competition { Id = 9, Name = "Кубок Лева", Date = Today.AddDays(otherCompetitionDaysFromToday), Location = "Львів", MaxParticipants = 10 }
-        ]);
+        _competitionRepositoryMock
+            .Setup(c => c.GetByIds(It.IsAny<IEnumerable<int>>()))
+            .Returns([
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Kyiv Open",
+                    Date = Today.AddDays(30),
+                    Location = "Київ",
+                    MaxParticipants = 10,
+                },
+                new Competition
+                {
+                    Id = 9,
+                    Name = "Кубок Лева",
+                    Date = Today.AddDays(otherCompetitionDaysFromToday),
+                    Location = "Львів",
+                    MaxParticipants = 10,
+                },
+            ]);
     }
 
     /// <summary>
@@ -360,7 +464,10 @@ public class CompetitionServiceTests
         // Assert
         var error = Assert.Single(result.Errors);
         Assert.Equal(nameof(CompetitionFormModel.Date), error.Field);
-        Assert.Equal("Неможливо змінити дату: учасники вже зареєстровані на інші змагання цього дня (1).", error.Message);
+        Assert.Equal(
+            "Неможливо змінити дату: учасники вже зареєстровані на інші змагання цього дня (1).",
+            error.Message
+        );
         _competitionRepositoryMock.Verify(c => c.Update(It.IsAny<Competition>()), Times.Never);
     }
 
@@ -395,7 +502,10 @@ public class CompetitionServiceTests
 
         // Assert
         Assert.True(result.Succeeded);
-        _registrationRepositoryMock.Verify(r => r.GetDancerIdsByCompetitionId(It.IsAny<int>()), Times.Never);
+        _registrationRepositoryMock.Verify(
+            r => r.GetDancerIdsByCompetitionId(It.IsAny<int>()),
+            Times.Never
+        );
     }
 
     /// <summary>
@@ -405,21 +515,55 @@ public class CompetitionServiceTests
     public void GetUpcoming_ReturnsNearestFutureCompetitionsInOrder()
     {
         // Arrange
-        _competitionRepositoryMock.Setup(c => c.GetAll()).Returns(
-        [
-            new Competition { Id = 1, Name = "Минуле", Date = Today.AddDays(-2), MaxParticipants = 10 },
-            new Competition { Id = 2, Name = "Через місяць", Date = Today.AddDays(30), MaxParticipants = 10 },
-            new Competition { Id = 3, Name = "Сьогодні", Date = Today, MaxParticipants = 10 },
-            new Competition { Id = 4, Name = "Через 10 днів", Date = Today.AddDays(10), MaxParticipants = 10 },
-            new Competition { Id = 5, Name = "Через 20 днів", Date = Today.AddDays(20), MaxParticipants = 10 }
-        ]);
+        _competitionRepositoryMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Минуле",
+                    Date = Today.AddDays(-2),
+                    MaxParticipants = 10,
+                },
+                new Competition
+                {
+                    Id = 2,
+                    Name = "Через місяць",
+                    Date = Today.AddDays(30),
+                    MaxParticipants = 10,
+                },
+                new Competition
+                {
+                    Id = 3,
+                    Name = "Сьогодні",
+                    Date = Today,
+                    MaxParticipants = 10,
+                },
+                new Competition
+                {
+                    Id = 4,
+                    Name = "Через 10 днів",
+                    Date = Today.AddDays(10),
+                    MaxParticipants = 10,
+                },
+                new Competition
+                {
+                    Id = 5,
+                    Name = "Через 20 днів",
+                    Date = Today.AddDays(20),
+                    MaxParticipants = 10,
+                },
+            ]);
         _registrationRepositoryMock.Setup(r => r.CountByCompetition()).Returns([]);
 
         // Act
         var upcoming = _service.GetUpcoming(3);
 
         // Assert
-        Assert.Equal(["Сьогодні", "Через 10 днів", "Через 20 днів"], upcoming.Select(i => i.Competition.Name));
+        Assert.Equal(
+            ["Сьогодні", "Через 10 днів", "Через 20 днів"],
+            upcoming.Select(i => i.Competition.Name)
+        );
         Assert.DoesNotContain(upcoming, i => i.Competition.Name == "Минуле");
     }
 
@@ -430,12 +574,29 @@ public class CompetitionServiceTests
     public void GetListItems_CalculatesParticipantsFreePlacesAndStatus()
     {
         // Arrange
-        _competitionRepositoryMock.Setup(c => c.GetAll()).Returns(
-        [
-            new Competition { Id = 1, Name = "Kyiv Open", Location = "Київ", Date = Today.AddDays(30), MaxParticipants = 2 },
-            new Competition { Id = 2, Name = "Кубок Лева", Location = "Львів", Date = Today.AddDays(30), MaxParticipants = 10 }
-        ]);
-        _registrationRepositoryMock.Setup(r => r.CountByCompetition()).Returns(new Dictionary<int, int> { [1] = 2 });
+        _competitionRepositoryMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Kyiv Open",
+                    Location = "Київ",
+                    Date = Today.AddDays(30),
+                    MaxParticipants = 2,
+                },
+                new Competition
+                {
+                    Id = 2,
+                    Name = "Кубок Лева",
+                    Location = "Львів",
+                    Date = Today.AddDays(30),
+                    MaxParticipants = 10,
+                },
+            ]);
+        _registrationRepositoryMock
+            .Setup(r => r.CountByCompetition())
+            .Returns(new Dictionary<int, int> { [1] = 2 });
 
         // Act
         var items = _service.GetListItems(null);
@@ -457,11 +618,26 @@ public class CompetitionServiceTests
     public void Search_ByCityIgnoringCase_ReturnsMatchingCompetitions()
     {
         // Arrange
-        _competitionRepositoryMock.Setup(c => c.GetAll()).Returns(
-        [
-            new Competition { Id = 1, Name = "Kyiv Open", Location = "Київ", Date = Today.AddDays(30), MaxParticipants = 10 },
-            new Competition { Id = 2, Name = "Кубок Лева", Location = "Львів", Date = Today.AddDays(40), MaxParticipants = 10 }
-        ]);
+        _competitionRepositoryMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Competition
+                {
+                    Id = 1,
+                    Name = "Kyiv Open",
+                    Location = "Київ",
+                    Date = Today.AddDays(30),
+                    MaxParticipants = 10,
+                },
+                new Competition
+                {
+                    Id = 2,
+                    Name = "Кубок Лева",
+                    Location = "Львів",
+                    Date = Today.AddDays(40),
+                    MaxParticipants = 10,
+                },
+            ]);
 
         // Act
         var found = _service.Search("ЛЬВІВ");

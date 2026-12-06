@@ -8,8 +8,7 @@ public class ClubRepository(DanceFlowDbContext context) : IClubRepository
     public List<Club> GetAll() =>
         context.Clubs.AsNoTracking().OrderBy(c => c.Name).ThenBy(c => c.City).ToList();
 
-    public Club? GetById(int id) =>
-        context.Clubs.AsNoTracking().FirstOrDefault(c => c.Id == id);
+    public Club? GetById(int id) => context.Clubs.AsNoTracking().FirstOrDefault(c => c.Id == id);
 
     public void Add(Club club)
     {

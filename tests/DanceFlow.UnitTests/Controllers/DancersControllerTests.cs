@@ -19,9 +19,21 @@ public class DancersControllerTests
 
     public DancersControllerTests()
     {
-        _clubServiceMock.Setup(c => c.GetAll()).Returns([new Club { Id = 1, Name = "Грація", City = "Київ" }]);
-        _controller = new DancersController(_dancerServiceMock.Object, _clubServiceMock.Object, _registrationServiceMock.Object)
-            .WithTempData();
+        _clubServiceMock
+            .Setup(c => c.GetAll())
+            .Returns([
+                new Club
+                {
+                    Id = 1,
+                    Name = "Грація",
+                    City = "Київ",
+                },
+            ]);
+        _controller = new DancersController(
+            _dancerServiceMock.Object,
+            _clubServiceMock.Object,
+            _registrationServiceMock.Object
+        ).WithTempData();
     }
 
     /// <summary>
@@ -31,7 +43,9 @@ public class DancersControllerTests
     public void Index_WithSearch_PassesQueryToService()
     {
         // Arrange
-        _dancerServiceMock.Setup(s => s.Search("грац")).Returns([new Dancer { Id = 1, Name = "Олена Коваль" }]);
+        _dancerServiceMock
+            .Setup(s => s.Search("грац"))
+            .Returns([new Dancer { Id = 1, Name = "Олена Коваль" }]);
 
         // Act
         var result = _controller.Index("грац");
@@ -66,7 +80,12 @@ public class DancersControllerTests
     public void Create_Post_Success_RedirectsToIndexWithMessage()
     {
         // Arrange
-        var form = new DancerFormModel { Name = "Олена Коваль", Age = 19, ClubId = 1 };
+        var form = new DancerFormModel
+        {
+            Name = "Олена Коваль",
+            Age = 19,
+            ClubId = 1,
+        };
         _dancerServiceMock.Setup(s => s.Create(form)).Returns(OperationResult.Success());
 
         // Act
@@ -85,9 +104,20 @@ public class DancersControllerTests
     public void Create_Post_ServiceErrors_ReturnsFormWithFieldErrors()
     {
         // Arrange
-        var form = new DancerFormModel { Name = "Олена Коваль", Age = 2, ClubId = 1 };
-        _dancerServiceMock.Setup(s => s.Create(form))
-            .Returns(OperationResult.Fail(nameof(DancerFormModel.Age), "Вік має бути від 3 до 110 років."));
+        var form = new DancerFormModel
+        {
+            Name = "Олена Коваль",
+            Age = 2,
+            ClubId = 1,
+        };
+        _dancerServiceMock
+            .Setup(s => s.Create(form))
+            .Returns(
+                OperationResult.Fail(
+                    nameof(DancerFormModel.Age),
+                    "Вік має бути від 3 до 110 років."
+                )
+            );
 
         // Act
         var result = _controller.Create(form);
@@ -96,7 +126,10 @@ public class DancersControllerTests
         var view = Assert.IsType<ViewResult>(result);
         Assert.Same(form, view.Model);
         Assert.False(_controller.ModelState.IsValid);
-        Assert.Equal("Вік має бути від 3 до 110 років.", _controller.ModelState["Age"]!.Errors.Single().ErrorMessage);
+        Assert.Equal(
+            "Вік має бути від 3 до 110 років.",
+            _controller.ModelState["Age"]!.Errors.Single().ErrorMessage
+        );
         Assert.NotNull(view.ViewData["Clubs"]);
     }
 
@@ -125,10 +158,20 @@ public class DancersControllerTests
     public void Edit_Post_MissingDancer_ReturnsNotFound()
     {
         // Arrange
-        _dancerServiceMock.Setup(s => s.Update(99, It.IsAny<DancerFormModel>())).Returns(OperationResult.NotFound());
+        _dancerServiceMock
+            .Setup(s => s.Update(99, It.IsAny<DancerFormModel>()))
+            .Returns(OperationResult.NotFound());
 
         // Act
-        var result = _controller.Edit(99, new DancerFormModel { Name = "А", Age = 10, ClubId = 1 });
+        var result = _controller.Edit(
+            99,
+            new DancerFormModel
+            {
+                Name = "А",
+                Age = 10,
+                ClubId = 1,
+            }
+        );
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

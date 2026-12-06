@@ -5,7 +5,8 @@ namespace DanceFlow.Web.Data.Repositories;
 
 public class DancerRepository(DanceFlowDbContext context) : IDancerRepository
 {
-    private IQueryable<Dancer> DancersWithClub => context.Dancers.AsNoTracking().Include(d => d.Club);
+    private IQueryable<Dancer> DancersWithClub =>
+        context.Dancers.AsNoTracking().Include(d => d.Club);
 
     public List<Dancer> GetAll() => DancersWithClub.OrderBy(d => d.Name).ToList();
 

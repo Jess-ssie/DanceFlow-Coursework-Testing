@@ -10,7 +10,13 @@ public class DancerFormValidatorTests
 {
     private readonly DancerFormValidator _validator = new();
 
-    private static DancerFormModel ValidForm() => new() { Name = "Олена Коваль", Age = 19, ClubId = 1 };
+    private static DancerFormModel ValidForm() =>
+        new()
+        {
+            Name = "Олена Коваль",
+            Age = 19,
+            ClubId = 1,
+        };
 
     /// <summary>
     /// Коректно заповнена форма танцюриста проходить перевірку без помилок.
@@ -67,8 +73,12 @@ public class DancerFormValidatorTests
 
         // Assert
         Assert.False(result.IsValid);
-        Assert.Contains(result.Errors, e =>
-            e.PropertyName == nameof(DancerFormModel.Age) && e.ErrorMessage == "Вік має бути від 3 до 110 років.");
+        Assert.Contains(
+            result.Errors,
+            e =>
+                e.PropertyName == nameof(DancerFormModel.Age)
+                && e.ErrorMessage == "Вік має бути від 3 до 110 років."
+        );
     }
 
     /// <summary>
@@ -140,7 +150,10 @@ public class DancerFormValidatorTests
         var result = _validator.Validate(form);
 
         // Assert
-        Assert.Equal("Ім'я має містити не більше 100 символів.", Assert.Single(result.Errors).ErrorMessage);
+        Assert.Equal(
+            "Ім'я має містити не більше 100 символів.",
+            Assert.Single(result.Errors).ErrorMessage
+        );
     }
 
     /// <summary>

@@ -8,7 +8,8 @@ namespace DanceFlow.Web.Services;
 public class ClubService(
     IClubRepository clubs,
     IDancerRepository dancers,
-    IValidator<ClubFormModel> validator) : IClubService
+    IValidator<ClubFormModel> validator
+) : IClubService
 {
     public List<Club> GetAll() => clubs.GetAll();
 
@@ -23,7 +24,9 @@ public class ClubService(
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {
-            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+            return OperationResult.Fail(
+                validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage))
+            );
         }
 
         var club = ToEntity(form);
@@ -43,7 +46,9 @@ public class ClubService(
         var validation = validator.Validate(form);
         if (!validation.IsValid)
         {
-            return OperationResult.Fail(validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage)));
+            return OperationResult.Fail(
+                validation.Errors.Select(e => new OperationError(e.PropertyName, e.ErrorMessage))
+            );
         }
 
         var club = ToEntity(form);
@@ -66,8 +71,10 @@ public class ClubService(
         var dancerCount = dancers.CountByClubId(id);
         if (dancerCount > 0)
         {
-            return OperationResult.Fail(string.Empty,
-                $"Не можна видалити клуб, у якому є танцюристи ({dancerCount}).");
+            return OperationResult.Fail(
+                string.Empty,
+                $"Не можна видалити клуб, у якому є танцюристи ({dancerCount})."
+            );
         }
 
         clubs.Delete(id);
@@ -75,17 +82,20 @@ public class ClubService(
     }
 
     private bool IsDuplicate(Club club) =>
-        clubs.GetAll().Any(existing =>
-            existing.Id != club.Id
-            && string.Equals(existing.Name, club.Name, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(existing.City, club.City, StringComparison.OrdinalIgnoreCase));
+        clubs
+            .GetAll()
+            .Any(existing =>
+                existing.Id != club.Id
+                && string.Equals(existing.Name, club.Name, StringComparison.OrdinalIgnoreCase)
+                && string.Equals(existing.City, club.City, StringComparison.OrdinalIgnoreCase)
+            );
 
     private static OperationResult DuplicateError() =>
-        OperationResult.Fail(nameof(ClubFormModel.Name), "Клуб з такою назвою в цьому місті вже існує.");
+        OperationResult.Fail(
+            nameof(ClubFormModel.Name),
+            "Клуб з такою назвою в цьому місті вже існує."
+        );
 
-    private static Club ToEntity(ClubFormModel form) => new()
-    {
-        Name = form.Name!.Trim(),
-        City = form.City!.Trim()
-    };
+    private static Club ToEntity(ClubFormModel form) =>
+        new() { Name = form.Name!.Trim(), City = form.City!.Trim() };
 }

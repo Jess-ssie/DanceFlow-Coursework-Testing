@@ -12,7 +12,11 @@ public class CompetitionRepository(DanceFlowDbContext context) : ICompetitionRep
         context.Competitions.AsNoTracking().FirstOrDefault(c => c.Id == id);
 
     public List<Competition> GetByIds(IEnumerable<int> ids) =>
-        context.Competitions.AsNoTracking().Where(c => ids.Contains(c.Id)).OrderBy(c => c.Date).ToList();
+        context
+            .Competitions.AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .OrderBy(c => c.Date)
+            .ToList();
 
     public void Add(Competition competition)
     {

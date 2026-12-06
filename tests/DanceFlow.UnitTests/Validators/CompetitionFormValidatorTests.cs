@@ -10,13 +10,14 @@ public class CompetitionFormValidatorTests
 {
     private readonly CompetitionFormValidator _validator = new();
 
-    private static CompetitionFormModel ValidForm() => new()
-    {
-        Name = "Kyiv Open",
-        Date = new DateTime(2027, 3, 15),
-        Location = "Київ",
-        MaxParticipants = 20
-    };
+    private static CompetitionFormModel ValidForm() =>
+        new()
+        {
+            Name = "Kyiv Open",
+            Date = new DateTime(2027, 3, 15),
+            Location = "Київ",
+            MaxParticipants = 20,
+        };
 
     /// <summary>
     /// Коректно заповнена форма змагання проходить перевірку без помилок.
@@ -41,7 +42,13 @@ public class CompetitionFormValidatorTests
     public void Validate_EmptyRequiredFields_ReturnsErrorForEachField()
     {
         // Arrange
-        var form = new CompetitionFormModel { Name = " ", Date = null, Location = "", MaxParticipants = 20 };
+        var form = new CompetitionFormModel
+        {
+            Name = " ",
+            Date = null,
+            Location = "",
+            MaxParticipants = 20,
+        };
 
         // Act
         var result = _validator.Validate(form);
@@ -68,7 +75,10 @@ public class CompetitionFormValidatorTests
         var result = _validator.Validate(form);
 
         // Assert
-        Assert.Equal("Вкажіть коректну дату проведення змагання.", Assert.Single(result.Errors).ErrorMessage);
+        Assert.Equal(
+            "Вкажіть коректну дату проведення змагання.",
+            Assert.Single(result.Errors).ErrorMessage
+        );
     }
 
     /// <summary>
@@ -109,7 +119,10 @@ public class CompetitionFormValidatorTests
 
         // Assert
         Assert.False(result.IsValid);
-        Assert.Equal(nameof(CompetitionFormModel.MaxParticipants), Assert.Single(result.Errors).PropertyName);
+        Assert.Equal(
+            nameof(CompetitionFormModel.MaxParticipants),
+            Assert.Single(result.Errors).PropertyName
+        );
     }
 
     /// <summary>
@@ -126,7 +139,10 @@ public class CompetitionFormValidatorTests
         var result = _validator.Validate(form);
 
         // Assert
-        Assert.Equal("Місце проведення має містити не більше 100 символів.", Assert.Single(result.Errors).ErrorMessage);
+        Assert.Equal(
+            "Місце проведення має містити не більше 100 символів.",
+            Assert.Single(result.Errors).ErrorMessage
+        );
     }
 
     /// <summary>

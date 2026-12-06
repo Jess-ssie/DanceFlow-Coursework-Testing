@@ -18,23 +18,77 @@ public class DancerServiceTests
 
     public DancerServiceTests()
     {
-        _clubRepositoryMock.Setup(c => c.GetById(1)).Returns(new Club { Id = 1, Name = "Грація", City = "Київ" });
-        _service = new DancerService(_dancerRepositoryMock.Object, _clubRepositoryMock.Object, new DancerFormValidator());
+        _clubRepositoryMock
+            .Setup(c => c.GetById(1))
+            .Returns(
+                new Club
+                {
+                    Id = 1,
+                    Name = "Грація",
+                    City = "Київ",
+                }
+            );
+        _service = new DancerService(
+            _dancerRepositoryMock.Object,
+            _clubRepositoryMock.Object,
+            new DancerFormValidator()
+        );
     }
 
-    private static DancerFormModel Form(string name = "Олена Коваль", int? age = 19, int? clubId = 1) =>
-        new() { Name = name, Age = age, ClubId = clubId };
+    private static DancerFormModel Form(
+        string name = "Олена Коваль",
+        int? age = 19,
+        int? clubId = 1
+    ) =>
+        new()
+        {
+            Name = name,
+            Age = age,
+            ClubId = clubId,
+        };
 
     private void SetupDancerList()
     {
-        var gracia = new Club { Id = 1, Name = "Грація", City = "Київ" };
-        var vals = new Club { Id = 2, Name = "Вальс", City = "Львів" };
-        _dancerRepositoryMock.Setup(d => d.GetAll()).Returns(
-        [
-            new Dancer { Id = 1, Name = "Ігор Петренко", Age = 22, ClubId = 2, Club = vals },
-            new Dancer { Id = 2, Name = "Марія Бондар", Age = 17, ClubId = 1, Club = gracia },
-            new Dancer { Id = 3, Name = "Олена Коваль", Age = 19, ClubId = 1, Club = gracia }
-        ]);
+        var gracia = new Club
+        {
+            Id = 1,
+            Name = "Грація",
+            City = "Київ",
+        };
+        var vals = new Club
+        {
+            Id = 2,
+            Name = "Вальс",
+            City = "Львів",
+        };
+        _dancerRepositoryMock
+            .Setup(d => d.GetAll())
+            .Returns([
+                new Dancer
+                {
+                    Id = 1,
+                    Name = "Ігор Петренко",
+                    Age = 22,
+                    ClubId = 2,
+                    Club = vals,
+                },
+                new Dancer
+                {
+                    Id = 2,
+                    Name = "Марія Бондар",
+                    Age = 17,
+                    ClubId = 1,
+                    Club = gracia,
+                },
+                new Dancer
+                {
+                    Id = 3,
+                    Name = "Олена Коваль",
+                    Age = 19,
+                    ClubId = 1,
+                    Club = gracia,
+                },
+            ]);
     }
 
     /// <summary>
@@ -51,8 +105,11 @@ public class DancerServiceTests
 
         // Assert
         Assert.True(result.Succeeded);
-        _dancerRepositoryMock.Verify(d => d.Add(It.Is<Dancer>(x =>
-            x.Name == "Олена Коваль" && x.Age == 19 && x.ClubId == 1)), Times.Once);
+        _dancerRepositoryMock.Verify(
+            d =>
+                d.Add(It.Is<Dancer>(x => x.Name == "Олена Коваль" && x.Age == 19 && x.ClubId == 1)),
+            Times.Once
+        );
     }
 
     /// <summary>
@@ -123,7 +180,10 @@ public class DancerServiceTests
 
         // Assert
         Assert.True(result.Succeeded);
-        _dancerRepositoryMock.Verify(d => d.Update(It.Is<Dancer>(x => x.Id == 5 && x.Name == "Олена Шевчук" && x.Age == 20)), Times.Once);
+        _dancerRepositoryMock.Verify(
+            d => d.Update(It.Is<Dancer>(x => x.Id == 5 && x.Name == "Олена Шевчук" && x.Age == 20)),
+            Times.Once
+        );
     }
 
     /// <summary>

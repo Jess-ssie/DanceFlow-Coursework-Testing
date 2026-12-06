@@ -20,18 +20,9 @@ public abstract class UiTestBase
     {
         var options = new ChromeOptions();
         options.AddArgument("--lang=uk");
-        if (Environment.GetEnvironmentVariable("UI_TESTS_HEADLESS") == "1")
-        {
-            options.AddArgument("--headless=new");
-            options.AddArgument("--window-size=1600,1000");
-        }
 
         Driver = new ChromeDriver(options);
-        if (Environment.GetEnvironmentVariable("UI_TESTS_HEADLESS") != "1")
-        {
-            Driver.Manage().Window.Maximize();
-        }
-
+        Driver.Manage().Window.Maximize();
         Wait = new WebDriverWait(Driver, TimeSpan.FromSeconds(15));
         Wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException));
     }

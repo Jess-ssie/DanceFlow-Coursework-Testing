@@ -4,7 +4,7 @@ using OpenQA.Selenium;
 namespace DanceFlow.UiTests.Tests;
 
 /// <summary>
-/// UI-тести розділу «Клуби»: створення, заборона дубліката в місті, заборона видалення клубу з танцюристами.
+/// UI-тести розділу «Клуби»: створення, редагування, видалення порожнього клубу, заборона дубліката в місті та видалення клубу з танцюристами.
 /// </summary>
 public class ClubsTests : UiTestBase
 {
@@ -56,5 +56,43 @@ public class ClubsTests : UiTestBase
         );
         Assert.That(Driver.FindElement(By.Id("club-name")).Text, Is.EqualTo(club));
         Assert.That(RowExists("club-dancers", dancer), Is.True);
+    }
+
+    [Test]
+    public void Clubs_EditClubName_NewNameShownInListAndForDancer()
+    {
+        var oldName = Unique("Сальса");
+        var newName = Unique("Сальса Денс");
+        var dancer = Unique("Марко Савчук");
+        CreateClub(oldName, "Харків");
+        CreateDancer(dancer, 18, oldName, "Харків");
+
+        Open("/Clubs");
+        ClickAndWaitForNewPage(RowWith("clubs-table", oldName).FindElement(By.LinkText("Редагувати")));
+        Type("Name", newName);
+        ClickById("save-button");
+
+        Assert.That(SuccessMessage(), Is.EqualTo("Зміни збережено."));
+        Assert.That(Driver.FindElement(By.Id("club-name")).Text, Is.EqualTo(newName));
+        Open("/Clubs");
+        Assert.That(RowExists("clubs-table", oldName), Is.False);
+        Assert.That(RowExists("clubs-table", newName), Is.True);
+        OpenDancer(dancer);
+        Assert.That(Driver.FindElement(By.Id("dancer-club")).Text, Is.EqualTo(newName));
+    }
+
+    [Test]
+    public void Clubs_DeleteEmptyClub_ClubDisappearsFromList()
+    {
+        var name = Unique("Полонез");
+        CreateClub(name, "Полтава");
+
+        Open("/Clubs");
+        ClickAndWaitForNewPage(RowWith("clubs-table", name).FindElement(By.LinkText("Видалити")));
+        Assert.That(Driver.FindElement(By.CssSelector(".alert-warning")).Text, Does.Contain(name));
+        ClickById("confirm-delete");
+
+        Assert.That(SuccessMessage(), Is.EqualTo("Клуб видалено."));
+        Assert.That(RowExists("clubs-table", name), Is.False);
     }
 }

@@ -4,7 +4,7 @@ using OpenQA.Selenium;
 namespace DanceFlow.UiTests.Tests;
 
 /// <summary>
-/// UI-тести розділу «Змагання»: створення, межа дати в 7 днів, заборона однакових змагань, каскадне видалення реєстрацій.
+/// UI-тести розділу «Змагання»: створення, межа дати в 7 днів, редагування, заборона однакових змагань, каскадне видалення реєстрацій.
 /// </summary>
 public class CompetitionsTests : UiTestBase
 {
@@ -97,5 +97,24 @@ public class CompetitionsTests : UiTestBase
             Driver.FindElement(By.Id("no-competitions")).Text,
             Is.EqualTo("Танцюрист ще не зареєстрований на жодне змагання.")
         );
+    }
+
+    [Test]
+    public void Competitions_EditLocationAndLimit_DetailsShowNewData()
+    {
+        var name = Unique("Літній кубок");
+        var date = Today.AddDays(40);
+        CreateCompetition(name, date, "Київ", 10);
+
+        OpenCompetition(name);
+        ClickAndWaitForNewPage(Driver.FindElement(By.LinkText("Редагувати")));
+        Type("Location", "Харків");
+        Type("MaxParticipants", "24");
+        ClickById("save-button");
+
+        Assert.That(SuccessMessage(), Is.EqualTo("Зміни збережено."));
+        Assert.That(Driver.FindElement(By.Id("competition-location")).Text, Is.EqualTo("Харків"));
+        Assert.That(Driver.FindElement(By.Id("participants-count")).Text, Is.EqualTo("0 з 24"));
+        Assert.That(Driver.FindElement(By.Id("competition-date")).Text, Is.EqualTo(date.ToString("dd.MM.yyyy")));
     }
 }

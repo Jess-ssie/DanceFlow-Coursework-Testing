@@ -4,7 +4,7 @@ using OpenQA.Selenium;
 namespace DanceFlow.UiTests.Tests;
 
 /// <summary>
-/// UI-тести розділу «Танцюристи»: створення, перевірка віку, редагування, пошук за клубом.
+/// UI-тести розділу «Танцюристи»: створення, перевірка віку, редагування, видалення з реєстраціями, пошук за клубом.
 /// </summary>
 public class DancersTests : UiTestBase
 {
@@ -90,5 +90,35 @@ public class DancersTests : UiTestBase
 
         Search(Unique("немає такого"));
         Assert.That(NoResultsMessage(), Does.StartWith("Нічого не знайдено за запитом"));
+    }
+
+    [Test]
+    public void Dancers_DeleteRegisteredDancer_RemovedFromListAndCompetition()
+    {
+        var club = Unique("Грація");
+        var dancer = Unique("Олена Коваль");
+        var other = Unique("Ігор Петренко");
+        var competition = Unique("Кубок Подолу");
+        CreateClub(club, "Київ");
+        CreateDancer(dancer, 19, club, "Київ");
+        CreateDancer(other, 21, club, "Київ");
+        CreateCompetition(competition, Today.AddDays(25), "Київ", 10);
+        OpenCompetition(competition);
+        RegisterOnOpenedCompetition(dancer, club);
+        SuccessMessage();
+        RegisterOnOpenedCompetition(other, club);
+        SuccessMessage();
+
+        Open("/Dancers?search=" + Uri.EscapeDataString(dancer));
+        ClickAndWaitForNewPage(RowWith("dancers-table", dancer).FindElement(By.LinkText("Видалити")));
+        ClickById("confirm-delete");
+
+        Assert.That(SuccessMessage(), Is.EqualTo("Танцюриста видалено."));
+        Open("/Dancers?search=" + Uri.EscapeDataString(dancer));
+        Assert.That(NoResultsMessage(), Does.Contain(dancer));
+        OpenCompetition(competition);
+        Assert.That(Driver.FindElement(By.Id("participants-count")).Text, Is.EqualTo("1 з 10"));
+        Assert.That(RowExists("participants-table", dancer), Is.False);
+        Assert.That(RowExists("participants-table", other), Is.True);
     }
 }

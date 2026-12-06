@@ -1,7 +1,254 @@
+:root {
+    --df-text: #2d2439;
+    --df-muted: #6e6377;
+    --df-page: #faf8f4;
+    --df-surface: #fffdfa;
+    --df-soft: #f4eff8;
+    --df-border: #e6dfea;
+    --df-input-border: #cfc3db;
+    --df-heading: #432b60;
+    --df-link: #644285;
+    --df-accent: #9468b9;
+    --df-primary: #725094;
+    --df-primary-hover: #5c3c7d;
+    --df-danger: #98475b;
+    --df-danger-border: #d9aeb8;
+    --df-danger-soft: #f8e9ed;
+}
+
 html {
-  font-size: 15px;
+    font-size: 15px;
 }
 
 body {
-  background-color: #f8f9fa;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--df-text);
+    background: var(--df-page);
+    line-height: 1.5;
+}
+
+h1, h2, h3, h4, h5 {
+    color: var(--df-heading);
+    font-weight: 650;
+}
+
+h1 {
+    font-size: 1.9rem;
+}
+
+h4 {
+    font-size: 1.2rem;
+    margin-top: 1.5rem;
+}
+
+a {
+    color: var(--df-link);
+}
+
+.site-header {
+    background: var(--df-surface);
+    border-bottom: 1px solid var(--df-border);
+}
+
+.site-header .container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    min-height: 72px;
+}
+
+.brand {
+    font-size: 1.75rem;
+    font-weight: 750;
+    letter-spacing: -1px;
+    color: var(--df-heading);
+    text-decoration: none;
+}
+
+.brand span {
+    color: var(--df-accent);
+}
+
+.site-nav {
+    display: flex;
+    gap: 1.5rem;
+}
+
+.site-nav a {
+    color: var(--df-link);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.site-nav a:hover,
+.site-nav a.active {
+    text-decoration: underline;
+}
+
+.page {
+    background: var(--df-surface);
+    border: 1px solid var(--df-border);
+    border-radius: 12px;
+    padding: 1.75rem;
+    margin: 2rem 0;
+}
+
+.intro {
+    color: var(--df-muted);
+}
+
+.form-panel {
+    background: var(--df-soft);
+    border: 1px solid #e7def0;
+    border-radius: 8px;
+    padding: 1.25rem;
+}
+
+.form-label {
+    font-weight: 600;
+    font-size: 0.93rem;
+}
+
+.form-control,
+.form-select {
+    background-color: var(--df-surface);
+    border-color: var(--df-input-border);
+    color: var(--df-text);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #a58ac3;
+    box-shadow: 0 0 0 0.2rem rgba(148, 104, 185, 0.25);
+}
+
+.btn {
+    font-weight: 600;
+    border-radius: 6px;
+}
+
+.btn-primary,
+.btn-success {
+    background: var(--df-primary);
+    border-color: var(--df-primary);
+    color: #fff;
+}
+
+.btn-primary:hover,
+.btn-primary:focus,
+.btn-success:hover,
+.btn-success:focus {
+    background: var(--df-primary-hover);
+    border-color: var(--df-primary-hover);
+    color: #fff;
+}
+
+.btn-outline-primary,
+.btn-outline-secondary {
+    background: var(--df-surface);
+    border-color: var(--df-input-border);
+    color: var(--df-link);
+}
+
+.btn-outline-primary:hover,
+.btn-outline-secondary:hover {
+    background: #ede5f4;
+    border-color: var(--df-input-border);
+    color: var(--df-link);
+}
+
+.btn-outline-danger {
+    background: transparent;
+    border-color: var(--df-danger-border);
+    color: var(--df-danger);
+}
+
+.btn-outline-danger:hover {
+    background: var(--df-danger-soft);
+    border-color: var(--df-danger-border);
+    color: var(--df-danger);
+}
+
+.btn-danger {
+    background: var(--df-danger);
+    border-color: var(--df-danger);
+}
+
+.btn-danger:hover {
+    background: #7f3a4c;
+    border-color: #7f3a4c;
+}
+
+.btn-link {
+    color: var(--df-link);
+}
+
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-striped-bg: #fbf9fd;
+    border-color: #e9e2ed;
+}
+
+.table thead th {
+    background: var(--df-soft);
+    color: #5c4176;
+    font-weight: 600;
+    border-bottom: 1px solid #e9e2ed;
+}
+
+.table td,
+.table th {
+    padding: 0.75rem 0.65rem;
+    vertical-align: middle;
+}
+
+.card {
+    background: var(--df-soft);
+    border: 1px solid #e7def0;
+    border-radius: 10px;
+}
+
+.alert-success {
+    background: #ece5f5;
+    border-color: #ddd0ec;
+    color: var(--df-heading);
+}
+
+.alert-danger {
+    background: #fae9ed;
+    border-color: #f0cdd6;
+    color: #8a3449;
+}
+
+.alert-warning {
+    background: var(--df-soft);
+    border-color: #e7def0;
+    color: var(--df-text);
+}
+
+.text-danger {
+    color: #8a3449 !important;
+}
+
+.site-footer {
+    color: var(--df-muted);
+    border-top: 1px solid var(--df-border);
+    padding: 1.25rem 0;
+}
+
+@media (max-width: 700px) {
+    .site-header .container {
+        min-height: 64px;
+    }
+
+    .site-nav {
+        gap: 0.9rem;
+    }
+
+    .page {
+        padding: 1rem;
+        margin: 1rem 0;
+    }
 }

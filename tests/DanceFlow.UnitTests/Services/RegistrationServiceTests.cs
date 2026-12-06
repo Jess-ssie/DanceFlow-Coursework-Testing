@@ -20,6 +20,8 @@ public class RegistrationServiceTests
     public RegistrationServiceTests()
     {
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(Today.AddHours(12), TimeSpan.Zero));
+        registrations.Setup(r => r.GetCompetitionIdsByDancerId(It.IsAny<int>())).Returns([]);
+        competitions.Setup(c => c.GetByIds(It.IsAny<IEnumerable<int>>())).Returns([]);
         var options = Options.Create(new CompetitionOptions { RegistrationClosesDaysBeforeCompetition = 3 });
         service = new RegistrationService(
             registrations.Object, competitions.Object, dancers.Object, options, timeProvider);
@@ -118,6 +120,46 @@ public class RegistrationServiceTests
         // Assert
         Assert.Equal("Змагання або танцюриста не знайдено.", Assert.Single(result.Errors).Message);
         registrations.Verify(r => r.Exists(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Танцюриста не можна зареєструвати, якщо він уже бере участь в іншому змаганні того самого дня.
+    /// </summary>
+    [Fact]
+    public void Register_DancerHasOtherCompetitionSameDay_ReturnsConflictError()
+    {
+        // Arrange
+        SetupOpenCompetition(daysFromToday: 10);
+        registrations.Setup(r => r.GetCompetitionIdsByDancerId(2)).Returns([5]);
+        competitions.Setup(c => c.GetByIds(It.Is<IEnumerable<int>>(ids => ids.Contains(5)))).Returns(
+            [new Competition { Id = 5, Name = "Кубок Лева", Date = Today.AddDays(10), Location = "Львів", MaxParticipants = 10 }]);
+
+        // Act
+        var result = service.Register(1, 2);
+
+        // Assert
+        Assert.Equal("Танцюрист уже зареєстрований на інше змагання цього дня: «Кубок Лева».", Assert.Single(result.Errors).Message);
+        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Участь танцюриста в іншому змаганні наступного дня не заважає реєстрації.
+    /// </summary>
+    [Fact]
+    public void Register_OtherCompetitionOnNextDay_AddsRegistration()
+    {
+        // Arrange
+        SetupOpenCompetition(daysFromToday: 10);
+        registrations.Setup(r => r.GetCompetitionIdsByDancerId(2)).Returns([5]);
+        competitions.Setup(c => c.GetByIds(It.Is<IEnumerable<int>>(ids => ids.Contains(5)))).Returns(
+            [new Competition { Id = 5, Name = "Кубок Лева", Date = Today.AddDays(11), Location = "Львів", MaxParticipants = 10 }]);
+
+        // Act
+        var result = service.Register(1, 2);
+
+        // Assert
+        Assert.True(result.Succeeded);
+        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Once);
     }
 
     /// <summary>

@@ -330,6 +330,71 @@ public class CompetitionServiceTests
         Assert.True(result.Succeeded);
     }
 
+    private void SetupParticipantWithOtherCompetition(int otherCompetitionDaysFromToday)
+    {
+        registrations.Setup(r => r.GetDancerIdsByCompetitionId(1)).Returns([7]);
+        registrations.Setup(r => r.GetCompetitionIdsByDancerId(7)).Returns([1, 9]);
+        competitions.Setup(c => c.GetByIds(It.IsAny<IEnumerable<int>>())).Returns(
+        [
+            new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 },
+            new Competition { Id = 9, Name = "Кубок Лева", Date = Today.AddDays(otherCompetitionDaysFromToday), Location = "Львів", MaxParticipants = 10 }
+        ]);
+    }
+
+    /// <summary>
+    /// Дату змагання не можна перенести на день, коли його учасник уже зареєстрований на інше змагання.
+    /// </summary>
+    [Fact]
+    public void Update_DateMovedToDayWhenParticipantIsBusy_ReturnsDateError()
+    {
+        // Arrange
+        SetupExistingCompetition(daysFromToday: 30);
+        SetupParticipantWithOtherCompetition(otherCompetitionDaysFromToday: 40);
+
+        // Act
+        var result = service.Update(1, Form(daysFromToday: 40));
+
+        // Assert
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(nameof(CompetitionFormModel.Date), error.Field);
+        Assert.Equal("Неможливо змінити дату: учасники вже зареєстровані на інші змагання цього дня (1).", error.Message);
+        competitions.Verify(c => c.Update(It.IsAny<Competition>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Дату змагання можна перенести, якщо в учасників немає інших змагань на новий день.
+    /// </summary>
+    [Fact]
+    public void Update_DateMovedToFreeDay_SavesChanges()
+    {
+        // Arrange
+        SetupExistingCompetition(daysFromToday: 30);
+        SetupParticipantWithOtherCompetition(otherCompetitionDaysFromToday: 45);
+
+        // Act
+        var result = service.Update(1, Form(daysFromToday: 40));
+
+        // Assert
+        Assert.True(result.Succeeded);
+    }
+
+    /// <summary>
+    /// Якщо дату не змінено, зайнятість учасників в інші дні не перевіряється.
+    /// </summary>
+    [Fact]
+    public void Update_DateNotChanged_DoesNotCheckParticipantsSchedule()
+    {
+        // Arrange
+        SetupExistingCompetition(daysFromToday: 30);
+
+        // Act
+        var result = service.Update(1, Form(daysFromToday: 30, name: "Kyiv Open 2026"));
+
+        // Assert
+        Assert.True(result.Succeeded);
+        registrations.Verify(r => r.GetDancerIdsByCompetitionId(It.IsAny<int>()), Times.Never);
+    }
+
     /// <summary>
     /// Серед найближчих змагань немає минулих, вони впорядковані за датою, і їх не більше заданої кількості.
     /// </summary>

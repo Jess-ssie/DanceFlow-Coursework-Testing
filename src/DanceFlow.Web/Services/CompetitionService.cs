@@ -78,6 +78,11 @@ public class CompetitionService(
         }
 
         var competition = ToEntity(form);
+        if (IsDuplicate(competition))
+        {
+            return DuplicateError();
+        }
+
         var dateError = GetDateError(competition.Date);
         if (dateError is not null)
         {
@@ -106,6 +111,10 @@ public class CompetitionService(
 
         var updated = ToEntity(form);
         updated.Id = id;
+        if (IsDuplicate(updated))
+        {
+            return DuplicateError();
+        }
 
         if (existing.Date.Date != updated.Date.Date)
         {
@@ -127,6 +136,15 @@ public class CompetitionService(
     }
 
     public bool Delete(int id) => competitions.Delete(id);
+
+    private bool IsDuplicate(Competition competition) =>
+        competitions.GetAll().Any(other =>
+            other.Id != competition.Id
+            && other.Date.Date == competition.Date.Date
+            && string.Equals(other.Name, competition.Name, StringComparison.OrdinalIgnoreCase));
+
+    private static OperationResult DuplicateError() =>
+        OperationResult.Fail(nameof(CompetitionFormModel.Name), "Змагання з такою назвою на цю дату вже існує.");
 
     private string? GetDateError(DateTime date)
     {

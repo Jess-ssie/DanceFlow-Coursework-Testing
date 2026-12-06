@@ -20,6 +20,10 @@ public class CompetitionServiceTests
 
     public CompetitionServiceTests()
     {
+        competitions.Setup(c => c.GetAll()).Returns([]);
+        competitions.Setup(c => c.GetByIds(It.IsAny<IEnumerable<int>>())).Returns([]);
+        registrations.Setup(r => r.GetDancerIdsByCompetitionId(It.IsAny<int>())).Returns([]);
+        registrations.Setup(r => r.GetCompetitionIdsByDancerId(It.IsAny<int>())).Returns([]);
         service = CreateService(new CompetitionOptions());
     }
 
@@ -243,6 +247,87 @@ public class CompetitionServiceTests
         // Assert
         Assert.True(result.Succeeded);
         competitions.Verify(c => c.Update(It.Is<Competition>(x => x.Id == 1 && x.MaxParticipants == 5)), Times.Once);
+    }
+
+    /// <summary>
+    /// Змагання з такою самою назвою на ту саму дату вважається дублікатом незалежно від регістру та пробілів.
+    /// </summary>
+    [Theory]
+    [InlineData("Kyiv Open")]
+    [InlineData("kyiv open")]
+    [InlineData("  KYIV OPEN ")]
+    public void Create_SameNameAndDate_ReturnsDuplicateError(string name)
+    {
+        // Arrange
+        competitions.Setup(c => c.GetAll()).Returns(
+            [new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 }]);
+
+        // Act
+        var result = service.Create(Form(daysFromToday: 30, name: name));
+
+        // Assert
+        var error = Assert.Single(result.Errors);
+        Assert.Equal(nameof(CompetitionFormModel.Name), error.Field);
+        Assert.Equal("Змагання з такою назвою на цю дату вже існує.", error.Message);
+        competitions.Verify(c => c.Add(It.IsAny<Competition>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Змагання з тією самою назвою в іншу дату (наприклад, наступного року) дозволене.
+    /// </summary>
+    [Fact]
+    public void Create_SameNameOnOtherDate_AddsCompetition()
+    {
+        // Arrange
+        competitions.Setup(c => c.GetAll()).Returns(
+            [new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 }]);
+
+        // Act
+        var result = service.Create(Form(daysFromToday: 31));
+
+        // Assert
+        Assert.True(result.Succeeded);
+        competitions.Verify(c => c.Add(It.IsAny<Competition>()), Times.Once);
+    }
+
+    /// <summary>
+    /// Перейменування змагання на назву іншого змагання з тією самою датою відхиляється.
+    /// </summary>
+    [Fact]
+    public void Update_RenameToOtherCompetitionOnSameDate_ReturnsDuplicateError()
+    {
+        // Arrange
+        SetupExistingCompetition();
+        competitions.Setup(c => c.GetAll()).Returns(
+        [
+            new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 },
+            new Competition { Id = 2, Name = "Кубок Лева", Date = Today.AddDays(30), Location = "Львів", MaxParticipants = 10 }
+        ]);
+
+        // Act
+        var result = service.Update(1, Form(name: "Кубок Лева"));
+
+        // Assert
+        Assert.Equal("Змагання з такою назвою на цю дату вже існує.", Assert.Single(result.Errors).Message);
+        competitions.Verify(c => c.Update(It.IsAny<Competition>()), Times.Never);
+    }
+
+    /// <summary>
+    /// Збереження змагання без зміни назви й дати не вважається дублікатом самого себе.
+    /// </summary>
+    [Fact]
+    public void Update_KeepOwnNameAndDate_IsNotDuplicate()
+    {
+        // Arrange
+        SetupExistingCompetition();
+        competitions.Setup(c => c.GetAll()).Returns(
+            [new Competition { Id = 1, Name = "Kyiv Open", Date = Today.AddDays(30), Location = "Київ", MaxParticipants = 10 }]);
+
+        // Act
+        var result = service.Update(1, Form());
+
+        // Assert
+        Assert.True(result.Succeeded);
     }
 
     /// <summary>

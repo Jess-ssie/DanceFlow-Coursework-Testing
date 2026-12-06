@@ -7,15 +7,18 @@ using Moq;
 
 namespace DanceFlow.UnitTests.Controllers;
 
+/// <summary>
+/// Модульні тести MVC-контролера змагань: сторінка деталей, реєстрація та скасування, помилки форм, 404.
+/// </summary>
 public class CompetitionsControllerTests
 {
-    private readonly Mock<ICompetitionService> competitionService = new();
-    private readonly Mock<IRegistrationService> registrationService = new();
-    private readonly CompetitionsController controller;
+    private readonly Mock<ICompetitionService> _competitionServiceMock = new();
+    private readonly Mock<IRegistrationService> _registrationServiceMock = new();
+    private readonly CompetitionsController _controller;
 
     public CompetitionsControllerTests()
     {
-        controller = new CompetitionsController(competitionService.Object, registrationService.Object).WithTempData();
+        _controller = new CompetitionsController(_competitionServiceMock.Object, _registrationServiceMock.Object).WithTempData();
     }
 
     /// <summary>
@@ -25,12 +28,12 @@ public class CompetitionsControllerTests
     public void Details_ExistingCompetition_ReturnsDetailsModel()
     {
         // Arrange
-        competitionService.Setup(s => s.GetById(1)).Returns(new Competition { Id = 1, Name = "Kyiv Open" });
-        registrationService.Setup(s => s.GetParticipants(1)).Returns([new Dancer { Id = 2 }]);
-        registrationService.Setup(s => s.GetAvailableDancers(1)).Returns([new Dancer { Id = 3 }, new Dancer { Id = 4 }]);
+        _competitionServiceMock.Setup(s => s.GetById(1)).Returns(new Competition { Id = 1, Name = "Kyiv Open" });
+        _registrationServiceMock.Setup(s => s.GetParticipants(1)).Returns([new Dancer { Id = 2 }]);
+        _registrationServiceMock.Setup(s => s.GetAvailableDancers(1)).Returns([new Dancer { Id = 3 }, new Dancer { Id = 4 }]);
 
         // Act
-        var result = controller.Details(1);
+        var result = _controller.Details(1);
 
         // Assert
         var model = Assert.IsType<CompetitionDetailsViewModel>(Assert.IsType<ViewResult>(result).Model);
@@ -46,17 +49,17 @@ public class CompetitionsControllerTests
     public void Register_Success_RedirectsToDetailsWithMessage()
     {
         // Arrange
-        registrationService.Setup(s => s.Register(1, 2)).Returns(OperationResult.Success());
+        _registrationServiceMock.Setup(s => s.Register(1, 2)).Returns(OperationResult.Success());
 
         // Act
-        var result = controller.Register(1, 2);
+        var result = _controller.Register(1, 2);
 
         // Assert
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(CompetitionsController.Details), redirect.ActionName);
         Assert.Equal(1, redirect.RouteValues!["id"]);
-        Assert.Equal("Танцюриста зареєстровано.", controller.TempData["Success"]);
-        Assert.Null(controller.TempData["Error"]);
+        Assert.Equal("Танцюриста зареєстровано.", _controller.TempData["Success"]);
+        Assert.Null(_controller.TempData["Error"]);
     }
 
     /// <summary>
@@ -66,15 +69,15 @@ public class CompetitionsControllerTests
     public void Register_Failure_ShowsErrorMessage()
     {
         // Arrange
-        registrationService.Setup(s => s.Register(1, 2))
+        _registrationServiceMock.Setup(s => s.Register(1, 2))
             .Returns(OperationResult.Fail(string.Empty, "Досягнуто ліміту учасників (2)."));
 
         // Act
-        controller.Register(1, 2);
+        _controller.Register(1, 2);
 
         // Assert
-        Assert.Equal("Досягнуто ліміту учасників (2).", controller.TempData["Error"]);
-        Assert.Null(controller.TempData["Success"]);
+        Assert.Equal("Досягнуто ліміту учасників (2).", _controller.TempData["Error"]);
+        Assert.Null(_controller.TempData["Success"]);
     }
 
     /// <summary>
@@ -84,14 +87,14 @@ public class CompetitionsControllerTests
     public void CancelRegistration_Missing_ShowsError()
     {
         // Arrange
-        registrationService.Setup(s => s.Cancel(1, 99)).Returns(OperationResult.NotFound());
+        _registrationServiceMock.Setup(s => s.Cancel(1, 99)).Returns(OperationResult.NotFound());
 
         // Act
-        var result = controller.CancelRegistration(1, 99);
+        var result = _controller.CancelRegistration(1, 99);
 
         // Assert
         Assert.IsType<RedirectToActionResult>(result);
-        Assert.Equal("Реєстрацію не знайдено.", controller.TempData["Error"]);
+        Assert.Equal("Реєстрацію не знайдено.", _controller.TempData["Error"]);
     }
 
     /// <summary>
@@ -102,15 +105,15 @@ public class CompetitionsControllerTests
     {
         // Arrange
         var form = new CompetitionFormModel { Name = "Kyiv Open", Location = "Київ", MaxParticipants = 10 };
-        competitionService.Setup(s => s.Create(form))
+        _competitionServiceMock.Setup(s => s.Create(form))
             .Returns(OperationResult.Fail(nameof(CompetitionFormModel.Date), "Змагання потрібно планувати щонайменше за 7 дн. до проведення."));
 
         // Act
-        var result = controller.Create(form);
+        var result = _controller.Create(form);
 
         // Assert
         Assert.IsType<ViewResult>(result);
-        Assert.True(controller.ModelState.ContainsKey(nameof(CompetitionFormModel.Date)));
+        Assert.True(_controller.ModelState.ContainsKey(nameof(CompetitionFormModel.Date)));
     }
 
     /// <summary>
@@ -120,10 +123,10 @@ public class CompetitionsControllerTests
     public void DeleteConfirmed_MissingCompetition_ReturnsNotFound()
     {
         // Arrange
-        competitionService.Setup(s => s.Delete(99)).Returns(false);
+        _competitionServiceMock.Setup(s => s.Delete(99)).Returns(false);
 
         // Act
-        var result = controller.DeleteConfirmed(99);
+        var result = _controller.DeleteConfirmed(99);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

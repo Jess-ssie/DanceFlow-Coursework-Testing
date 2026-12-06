@@ -61,7 +61,7 @@ else
                     <td class="text-end">
                         <form asp-action="CancelRegistration" asp-route-id="@competition.Id" method="post">
                             <input type="hidden" name="dancerId" value="@dancer.Id" />
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Скасувати реєстрацію</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger cancel-registration">Скасувати реєстрацію</button>
                         </form>
                     </td>
                 </tr>

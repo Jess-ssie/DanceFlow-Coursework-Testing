@@ -3,9 +3,12 @@ using DanceFlow.Web.ViewModels;
 
 namespace DanceFlow.UnitTests.Validators;
 
+/// <summary>
+/// Модульні тести валідатора форми змагання: обов'язкові поля, коректність дати, межі ліміту учасників.
+/// </summary>
 public class CompetitionFormValidatorTests
 {
-    private readonly CompetitionFormValidator validator = new();
+    private readonly CompetitionFormValidator _validator = new();
 
     private static CompetitionFormModel ValidForm() => new()
     {
@@ -25,7 +28,7 @@ public class CompetitionFormValidatorTests
         var form = ValidForm();
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);
@@ -41,7 +44,7 @@ public class CompetitionFormValidatorTests
         var form = new CompetitionFormModel { Name = " ", Date = null, Location = "", MaxParticipants = 20 };
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         var fields = result.Errors.Select(e => e.PropertyName).ToList();
@@ -62,7 +65,7 @@ public class CompetitionFormValidatorTests
         form.Date = default(DateTime);
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.Equal("Вкажіть коректну дату проведення змагання.", Assert.Single(result.Errors).ErrorMessage);
@@ -82,7 +85,7 @@ public class CompetitionFormValidatorTests
         form.MaxParticipants = maxParticipants;
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);
@@ -102,7 +105,7 @@ public class CompetitionFormValidatorTests
         form.MaxParticipants = maxParticipants;
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.False(result.IsValid);
@@ -120,7 +123,7 @@ public class CompetitionFormValidatorTests
         form.Location = new string('к', 101);
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.Equal("Місце проведення має містити не більше 100 символів.", Assert.Single(result.Errors).ErrorMessage);
@@ -137,7 +140,7 @@ public class CompetitionFormValidatorTests
         form.Name = " " + new string('н', 100) + " ";
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);

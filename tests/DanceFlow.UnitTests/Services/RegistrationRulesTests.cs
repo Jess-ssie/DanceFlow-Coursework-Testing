@@ -3,6 +3,9 @@ using DanceFlow.Web.Services;
 
 namespace DanceFlow.UnitTests.Services;
 
+/// <summary>
+/// Модульні тести правил визначення статусу реєстрації на змагання.
+/// </summary>
 public class RegistrationRulesTests
 {
     private static readonly DateTime Today = new(2026, 12, 1);

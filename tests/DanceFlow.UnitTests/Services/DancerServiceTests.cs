@@ -7,16 +7,19 @@ using Moq;
 
 namespace DanceFlow.UnitTests.Services;
 
+/// <summary>
+/// Модульні тести сервісу танцюристів: створення, редагування, видалення та пошук (репозиторії замінено мок-об'єктами Moq).
+/// </summary>
 public class DancerServiceTests
 {
-    private readonly Mock<IDancerRepository> dancers = new();
-    private readonly Mock<IClubRepository> clubs = new();
-    private readonly DancerService service;
+    private readonly Mock<IDancerRepository> _dancerRepositoryMock = new();
+    private readonly Mock<IClubRepository> _clubRepositoryMock = new();
+    private readonly DancerService _service;
 
     public DancerServiceTests()
     {
-        clubs.Setup(c => c.GetById(1)).Returns(new Club { Id = 1, Name = "Грація", City = "Київ" });
-        service = new DancerService(dancers.Object, clubs.Object, new DancerFormValidator());
+        _clubRepositoryMock.Setup(c => c.GetById(1)).Returns(new Club { Id = 1, Name = "Грація", City = "Київ" });
+        _service = new DancerService(_dancerRepositoryMock.Object, _clubRepositoryMock.Object, new DancerFormValidator());
     }
 
     private static DancerFormModel Form(string name = "Олена Коваль", int? age = 19, int? clubId = 1) =>
@@ -26,7 +29,7 @@ public class DancerServiceTests
     {
         var gracia = new Club { Id = 1, Name = "Грація", City = "Київ" };
         var vals = new Club { Id = 2, Name = "Вальс", City = "Львів" };
-        dancers.Setup(d => d.GetAll()).Returns(
+        _dancerRepositoryMock.Setup(d => d.GetAll()).Returns(
         [
             new Dancer { Id = 1, Name = "Ігор Петренко", Age = 22, ClubId = 2, Club = vals },
             new Dancer { Id = 2, Name = "Марія Бондар", Age = 17, ClubId = 1, Club = gracia },
@@ -44,11 +47,11 @@ public class DancerServiceTests
         var form = Form(name: "  Олена Коваль  ");
 
         // Act
-        var result = service.Create(form);
+        var result = _service.Create(form);
 
         // Assert
         Assert.True(result.Succeeded);
-        dancers.Verify(d => d.Add(It.Is<Dancer>(x =>
+        _dancerRepositoryMock.Verify(d => d.Add(It.Is<Dancer>(x =>
             x.Name == "Олена Коваль" && x.Age == 19 && x.ClubId == 1)), Times.Once);
     }
 
@@ -62,13 +65,13 @@ public class DancerServiceTests
         var form = Form(age: 2);
 
         // Act
-        var result = service.Create(form);
+        var result = _service.Create(form);
 
         // Assert
         Assert.False(result.Succeeded);
         Assert.NotEmpty(result.Errors);
-        dancers.Verify(d => d.Add(It.IsAny<Dancer>()), Times.Never);
-        clubs.Verify(c => c.GetById(It.IsAny<int>()), Times.Never);
+        _dancerRepositoryMock.Verify(d => d.Add(It.IsAny<Dancer>()), Times.Never);
+        _clubRepositoryMock.Verify(c => c.GetById(It.IsAny<int>()), Times.Never);
     }
 
     /// <summary>
@@ -81,13 +84,13 @@ public class DancerServiceTests
         var form = Form(clubId: 99);
 
         // Act
-        var result = service.Create(form);
+        var result = _service.Create(form);
 
         // Assert
         var error = Assert.Single(result.Errors);
         Assert.Equal(nameof(DancerFormModel.ClubId), error.Field);
         Assert.Equal("Обраний клуб не існує.", error.Message);
-        dancers.Verify(d => d.Add(It.IsAny<Dancer>()), Times.Never);
+        _dancerRepositoryMock.Verify(d => d.Add(It.IsAny<Dancer>()), Times.Never);
     }
 
     /// <summary>
@@ -100,7 +103,7 @@ public class DancerServiceTests
         DancerFormModel form = null!;
 
         // Act
-        var action = () => service.Create(form);
+        var action = () => _service.Create(form);
 
         // Assert
         Assert.Throws<ArgumentNullException>(action);
@@ -113,14 +116,14 @@ public class DancerServiceTests
     public void Update_ExistingDancer_SavesChangesWithSameId()
     {
         // Arrange
-        dancers.Setup(d => d.Update(It.IsAny<Dancer>())).Returns(true);
+        _dancerRepositoryMock.Setup(d => d.Update(It.IsAny<Dancer>())).Returns(true);
 
         // Act
-        var result = service.Update(5, Form(name: "Олена Шевчук", age: 20));
+        var result = _service.Update(5, Form(name: "Олена Шевчук", age: 20));
 
         // Assert
         Assert.True(result.Succeeded);
-        dancers.Verify(d => d.Update(It.Is<Dancer>(x => x.Id == 5 && x.Name == "Олена Шевчук" && x.Age == 20)), Times.Once);
+        _dancerRepositoryMock.Verify(d => d.Update(It.Is<Dancer>(x => x.Id == 5 && x.Name == "Олена Шевчук" && x.Age == 20)), Times.Once);
     }
 
     /// <summary>
@@ -130,10 +133,10 @@ public class DancerServiceTests
     public void Update_MissingDancer_ReturnsNotFound()
     {
         // Arrange
-        dancers.Setup(d => d.Update(It.IsAny<Dancer>())).Returns(false);
+        _dancerRepositoryMock.Setup(d => d.Update(It.IsAny<Dancer>())).Returns(false);
 
         // Act
-        var result = service.Update(99, Form());
+        var result = _service.Update(99, Form());
 
         // Assert
         Assert.True(result.IsNotFound);
@@ -146,10 +149,10 @@ public class DancerServiceTests
     public void Delete_MissingDancer_ReturnsFalse()
     {
         // Arrange
-        dancers.Setup(d => d.Delete(99)).Returns(false);
+        _dancerRepositoryMock.Setup(d => d.Delete(99)).Returns(false);
 
         // Act
-        var deleted = service.Delete(99);
+        var deleted = _service.Delete(99);
 
         // Assert
         Assert.False(deleted);
@@ -168,7 +171,7 @@ public class DancerServiceTests
         SetupDancerList();
 
         // Act
-        var found = service.Search(query);
+        var found = _service.Search(query);
 
         // Assert
         Assert.Equal(3, found.Count);
@@ -184,7 +187,7 @@ public class DancerServiceTests
         SetupDancerList();
 
         // Act
-        var found = service.Search("ОЛЕНА");
+        var found = _service.Search("ОЛЕНА");
 
         // Assert
         Assert.Equal("Олена Коваль", Assert.Single(found).Name);
@@ -200,7 +203,7 @@ public class DancerServiceTests
         SetupDancerList();
 
         // Act
-        var found = service.Search(" грац ");
+        var found = _service.Search(" грац ");
 
         // Assert
         Assert.Equal(2, found.Count);
@@ -218,10 +221,10 @@ public class DancerServiceTests
         SetupDancerList();
 
         // Act
-        var found = service.Search("xyz");
+        var found = _service.Search("xyz");
 
         // Assert
         Assert.Empty(found);
-        dancers.Verify(d => d.GetAll(), Times.Once);
+        _dancerRepositoryMock.Verify(d => d.GetAll(), Times.Once);
     }
 }

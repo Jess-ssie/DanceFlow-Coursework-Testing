@@ -299,3 +299,11 @@ a {
     color: var(--df-link);
     text-decoration: none;
 }
+
+.not-found-code {
+    font-size: 4.5rem;
+    font-weight: 750;
+    line-height: 1;
+    color: var(--df-accent);
+    margin-bottom: 0.5rem;
+}

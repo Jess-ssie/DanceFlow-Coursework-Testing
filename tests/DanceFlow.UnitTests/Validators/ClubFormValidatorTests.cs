@@ -3,9 +3,12 @@ using DanceFlow.Web.ViewModels;
 
 namespace DanceFlow.UnitTests.Validators;
 
+/// <summary>
+/// Модульні тести валідатора форми клубу: обов'язкові поля та довжина назви.
+/// </summary>
 public class ClubFormValidatorTests
 {
-    private readonly ClubFormValidator validator = new();
+    private readonly ClubFormValidator _validator = new();
 
     /// <summary>
     /// Клуб із назвою та містом проходить перевірку.
@@ -17,7 +20,7 @@ public class ClubFormValidatorTests
         var form = new ClubFormModel { Name = "Грація", City = "Київ" };
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);
@@ -33,7 +36,7 @@ public class ClubFormValidatorTests
         var form = new ClubFormModel { Name = "", City = "   " };
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.Equal(2, result.Errors.Count);
@@ -51,7 +54,7 @@ public class ClubFormValidatorTests
         var form = new ClubFormModel { Name = " " + new string('г', 100) + " ", City = "Київ" };
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);

@@ -7,17 +7,20 @@ using Moq;
 
 namespace DanceFlow.UnitTests.Services;
 
+/// <summary>
+/// Модульні тести сервісу клубів: унікальність назви в межах міста, редагування та заборона видалення клубу з танцюристами.
+/// </summary>
 public class ClubServiceTests
 {
-    private readonly Mock<IClubRepository> clubs = new();
-    private readonly Mock<IDancerRepository> dancers = new();
-    private readonly ClubService service;
+    private readonly Mock<IClubRepository> _clubRepositoryMock = new();
+    private readonly Mock<IDancerRepository> _dancerRepositoryMock = new();
+    private readonly ClubService _service;
 
     public ClubServiceTests()
     {
-        clubs.Setup(c => c.GetAll()).Returns([new Club { Id = 1, Name = "Грація", City = "Київ" }]);
-        clubs.Setup(c => c.GetById(1)).Returns(new Club { Id = 1, Name = "Грація", City = "Київ" });
-        service = new ClubService(clubs.Object, dancers.Object, new ClubFormValidator());
+        _clubRepositoryMock.Setup(c => c.GetAll()).Returns([new Club { Id = 1, Name = "Грація", City = "Київ" }]);
+        _clubRepositoryMock.Setup(c => c.GetById(1)).Returns(new Club { Id = 1, Name = "Грація", City = "Київ" });
+        _service = new ClubService(_clubRepositoryMock.Object, _dancerRepositoryMock.Object, new ClubFormValidator());
     }
 
     /// <summary>
@@ -30,11 +33,11 @@ public class ClubServiceTests
         var form = new ClubFormModel { Name = " Вальс ", City = " Львів " };
 
         // Act
-        var result = service.Create(form);
+        var result = _service.Create(form);
 
         // Assert
         Assert.True(result.Succeeded);
-        clubs.Verify(c => c.Add(It.Is<Club>(x => x.Name == "Вальс" && x.City == "Львів")), Times.Once);
+        _clubRepositoryMock.Verify(c => c.Add(It.Is<Club>(x => x.Name == "Вальс" && x.City == "Львів")), Times.Once);
     }
 
     /// <summary>
@@ -50,11 +53,11 @@ public class ClubServiceTests
         var form = new ClubFormModel { Name = name, City = city };
 
         // Act
-        var result = service.Create(form);
+        var result = _service.Create(form);
 
         // Assert
         Assert.Equal("Клуб з такою назвою в цьому місті вже існує.", Assert.Single(result.Errors).Message);
-        clubs.Verify(c => c.Add(It.IsAny<Club>()), Times.Never);
+        _clubRepositoryMock.Verify(c => c.Add(It.IsAny<Club>()), Times.Never);
     }
 
     /// <summary>
@@ -67,11 +70,11 @@ public class ClubServiceTests
         var form = new ClubFormModel { Name = "Грація", City = "Львів" };
 
         // Act
-        var result = service.Create(form);
+        var result = _service.Create(form);
 
         // Assert
         Assert.True(result.Succeeded);
-        clubs.Verify(c => c.Add(It.IsAny<Club>()), Times.Once);
+        _clubRepositoryMock.Verify(c => c.Add(It.IsAny<Club>()), Times.Once);
     }
 
     /// <summary>
@@ -81,15 +84,15 @@ public class ClubServiceTests
     public void Update_KeepSameName_SavesChanges()
     {
         // Arrange
-        clubs.Setup(c => c.Update(It.IsAny<Club>())).Returns(true);
+        _clubRepositoryMock.Setup(c => c.Update(It.IsAny<Club>())).Returns(true);
         var form = new ClubFormModel { Name = "Грація", City = "Київ" };
 
         // Act
-        var result = service.Update(1, form);
+        var result = _service.Update(1, form);
 
         // Assert
         Assert.True(result.Succeeded);
-        clubs.Verify(c => c.Update(It.Is<Club>(x => x.Id == 1)), Times.Once);
+        _clubRepositoryMock.Verify(c => c.Update(It.Is<Club>(x => x.Id == 1)), Times.Once);
     }
 
     /// <summary>
@@ -102,11 +105,11 @@ public class ClubServiceTests
         var form = new ClubFormModel { Name = "Грація", City = "Київ" };
 
         // Act
-        var result = service.Update(2, form);
+        var result = _service.Update(2, form);
 
         // Assert
         Assert.False(result.Succeeded);
-        clubs.Verify(c => c.Update(It.IsAny<Club>()), Times.Never);
+        _clubRepositoryMock.Verify(c => c.Update(It.IsAny<Club>()), Times.Never);
     }
 
     /// <summary>
@@ -116,15 +119,15 @@ public class ClubServiceTests
     public void Delete_ClubWithDancers_ReturnsErrorAndDoesNotDelete()
     {
         // Arrange
-        dancers.Setup(d => d.CountByClubId(1)).Returns(3);
+        _dancerRepositoryMock.Setup(d => d.CountByClubId(1)).Returns(3);
 
         // Act
-        var result = service.Delete(1);
+        var result = _service.Delete(1);
 
         // Assert
         Assert.False(result.Succeeded);
         Assert.Contains("(3)", result.Errors.Single().Message);
-        clubs.Verify(c => c.Delete(It.IsAny<int>()), Times.Never);
+        _clubRepositoryMock.Verify(c => c.Delete(It.IsAny<int>()), Times.Never);
     }
 
     /// <summary>
@@ -134,15 +137,15 @@ public class ClubServiceTests
     public void Delete_EmptyClub_DeletesClub()
     {
         // Arrange
-        dancers.Setup(d => d.CountByClubId(1)).Returns(0);
+        _dancerRepositoryMock.Setup(d => d.CountByClubId(1)).Returns(0);
 
         // Act
-        var result = service.Delete(1);
+        var result = _service.Delete(1);
 
         // Assert
         Assert.True(result.Succeeded);
-        dancers.Verify(d => d.CountByClubId(1), Times.AtLeastOnce);
-        clubs.Verify(c => c.Delete(1), Times.Once);
+        _dancerRepositoryMock.Verify(d => d.CountByClubId(1), Times.AtLeastOnce);
+        _clubRepositoryMock.Verify(c => c.Delete(1), Times.Once);
     }
 
     /// <summary>
@@ -152,14 +155,14 @@ public class ClubServiceTests
     public void Delete_MissingClub_ReturnsNotFound()
     {
         // Arrange
-        clubs.Setup(c => c.GetById(99)).Returns((Club?)null);
+        _clubRepositoryMock.Setup(c => c.GetById(99)).Returns((Club?)null);
 
         // Act
-        var result = service.Delete(99);
+        var result = _service.Delete(99);
 
         // Assert
         Assert.True(result.IsNotFound);
-        dancers.Verify(d => d.CountByClubId(It.IsAny<int>()), Times.Never);
+        _dancerRepositoryMock.Verify(d => d.CountByClubId(It.IsAny<int>()), Times.Never);
     }
 
     /// <summary>
@@ -169,11 +172,11 @@ public class ClubServiceTests
     public void GetById_ReturnsClubOrNull()
     {
         // Arrange
-        clubs.Setup(c => c.GetById(99)).Returns((Club?)null);
+        _clubRepositoryMock.Setup(c => c.GetById(99)).Returns((Club?)null);
 
         // Act
-        var existing = service.GetById(1);
-        var missing = service.GetById(99);
+        var existing = _service.GetById(1);
+        var missing = _service.GetById(99);
 
         // Assert
         Assert.NotNull(existing);

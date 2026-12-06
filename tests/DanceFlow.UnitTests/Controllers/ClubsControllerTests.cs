@@ -5,14 +5,17 @@ using Moq;
 
 namespace DanceFlow.UnitTests.Controllers;
 
+/// <summary>
+/// Модульні тести MVC-контролера клубів: результати видалення клубу.
+/// </summary>
 public class ClubsControllerTests
 {
-    private readonly Mock<IClubService> clubService = new();
-    private readonly ClubsController controller;
+    private readonly Mock<IClubService> _clubServiceMock = new();
+    private readonly ClubsController _controller;
 
     public ClubsControllerTests()
     {
-        controller = new ClubsController(clubService.Object).WithTempData();
+        _controller = new ClubsController(_clubServiceMock.Object).WithTempData();
     }
 
     /// <summary>
@@ -22,14 +25,14 @@ public class ClubsControllerTests
     public void DeleteConfirmed_Success_RedirectsToIndex()
     {
         // Arrange
-        clubService.Setup(s => s.Delete(1)).Returns(OperationResult.Success());
+        _clubServiceMock.Setup(s => s.Delete(1)).Returns(OperationResult.Success());
 
         // Act
-        var result = controller.DeleteConfirmed(1);
+        var result = _controller.DeleteConfirmed(1);
 
         // Assert
         Assert.Equal(nameof(ClubsController.Index), Assert.IsType<RedirectToActionResult>(result).ActionName);
-        Assert.Equal("Клуб видалено.", controller.TempData["Success"]);
+        Assert.Equal("Клуб видалено.", _controller.TempData["Success"]);
     }
 
     /// <summary>
@@ -39,16 +42,16 @@ public class ClubsControllerTests
     public void DeleteConfirmed_ClubWithDancers_RedirectsToDetailsWithError()
     {
         // Arrange
-        clubService.Setup(s => s.Delete(1))
+        _clubServiceMock.Setup(s => s.Delete(1))
             .Returns(OperationResult.Fail(string.Empty, "Не можна видалити клуб, у якому є танцюристи (2)."));
 
         // Act
-        var result = controller.DeleteConfirmed(1);
+        var result = _controller.DeleteConfirmed(1);
 
         // Assert
         var redirect = Assert.IsType<RedirectToActionResult>(result);
         Assert.Equal(nameof(ClubsController.Details), redirect.ActionName);
-        Assert.Equal("Не можна видалити клуб, у якому є танцюристи (2).", controller.TempData["Error"]);
+        Assert.Equal("Не можна видалити клуб, у якому є танцюристи (2).", _controller.TempData["Error"]);
     }
 
     /// <summary>
@@ -58,10 +61,10 @@ public class ClubsControllerTests
     public void DeleteConfirmed_MissingClub_ReturnsNotFound()
     {
         // Arrange
-        clubService.Setup(s => s.Delete(99)).Returns(OperationResult.NotFound());
+        _clubServiceMock.Setup(s => s.Delete(99)).Returns(OperationResult.NotFound());
 
         // Act
-        var result = controller.DeleteConfirmed(99);
+        var result = _controller.DeleteConfirmed(99);
 
         // Assert
         Assert.IsType<NotFoundResult>(result);

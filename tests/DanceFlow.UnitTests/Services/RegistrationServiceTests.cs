@@ -8,28 +8,31 @@ using Moq;
 
 namespace DanceFlow.UnitTests.Services;
 
+/// <summary>
+/// Модульні тести сервісу реєстрації: закриття реєстрації, повторна реєстрація, ліміт учасників, одне змагання на день, скасування.
+/// </summary>
 public class RegistrationServiceTests
 {
     private static readonly DateTime Today = new(2026, 12, 1);
 
-    private readonly Mock<IRegistrationRepository> registrations = new();
-    private readonly Mock<ICompetitionRepository> competitions = new();
-    private readonly Mock<IDancerRepository> dancers = new();
-    private readonly RegistrationService service;
+    private readonly Mock<IRegistrationRepository> _registrationRepositoryMock = new();
+    private readonly Mock<ICompetitionRepository> _competitionRepositoryMock = new();
+    private readonly Mock<IDancerRepository> _dancerRepositoryMock = new();
+    private readonly RegistrationService _service;
 
     public RegistrationServiceTests()
     {
         var timeProvider = new FakeTimeProvider(new DateTimeOffset(Today.AddHours(12), TimeSpan.Zero));
-        registrations.Setup(r => r.GetCompetitionIdsByDancerId(It.IsAny<int>())).Returns([]);
-        competitions.Setup(c => c.GetByIds(It.IsAny<IEnumerable<int>>())).Returns([]);
+        _registrationRepositoryMock.Setup(r => r.GetCompetitionIdsByDancerId(It.IsAny<int>())).Returns([]);
+        _competitionRepositoryMock.Setup(c => c.GetByIds(It.IsAny<IEnumerable<int>>())).Returns([]);
         var options = Options.Create(new CompetitionOptions { RegistrationClosesDaysBeforeCompetition = 3 });
-        service = new RegistrationService(
-            registrations.Object, competitions.Object, dancers.Object, options, timeProvider);
+        _service = new RegistrationService(
+            _registrationRepositoryMock.Object, _competitionRepositoryMock.Object, _dancerRepositoryMock.Object, options, timeProvider);
     }
 
     private void SetupOpenCompetition(int maxParticipants = 10, int registeredCount = 0, int daysFromToday = 10)
     {
-        competitions.Setup(c => c.GetById(1)).Returns(new Competition
+        _competitionRepositoryMock.Setup(c => c.GetById(1)).Returns(new Competition
         {
             Id = 1,
             Name = "Kyiv Open",
@@ -37,10 +40,10 @@ public class RegistrationServiceTests
             Location = "Київ",
             MaxParticipants = maxParticipants
         });
-        dancers.Setup(d => d.GetById(It.IsInRange(1, 10, Moq.Range.Inclusive)))
+        _dancerRepositoryMock.Setup(d => d.GetById(It.IsInRange(1, 10, Moq.Range.Inclusive)))
             .Returns((int id) => new Dancer { Id = id, Name = "Танцюрист " + id, Age = 19, ClubId = 1 });
-        registrations.Setup(r => r.Exists(1, It.IsAny<int>())).Returns(false);
-        registrations.Setup(r => r.CountByCompetitionId(1)).Returns(registeredCount);
+        _registrationRepositoryMock.Setup(r => r.Exists(1, It.IsAny<int>())).Returns(false);
+        _registrationRepositoryMock.Setup(r => r.CountByCompetitionId(1)).Returns(registeredCount);
     }
 
     /// <summary>
@@ -56,11 +59,11 @@ public class RegistrationServiceTests
         SetupOpenCompetition(daysFromToday: daysFromToday);
 
         // Act
-        var result = service.Register(1, 2);
+        var result = _service.Register(1, 2);
 
         // Assert
         Assert.True(result.Succeeded);
-        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Once);
+        _registrationRepositoryMock.Verify(r => r.Add(It.IsAny<Registration>()), Times.Once);
     }
 
     /// <summary>
@@ -77,11 +80,11 @@ public class RegistrationServiceTests
         SetupOpenCompetition(daysFromToday: daysFromToday);
 
         // Act
-        var result = service.Register(1, 2);
+        var result = _service.Register(1, 2);
 
         // Assert
         Assert.Equal("Реєстрація закривається за 3 дн. до початку змагання.", Assert.Single(result.Errors).Message);
-        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
+        _registrationRepositoryMock.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
     }
 
     /// <summary>
@@ -92,15 +95,15 @@ public class RegistrationServiceTests
     {
         // Arrange
         SetupOpenCompetition();
-        registrations.Setup(r => r.Exists(1, 2)).Returns(true);
+        _registrationRepositoryMock.Setup(r => r.Exists(1, 2)).Returns(true);
 
         // Act
-        var result = service.Register(1, 2);
+        var result = _service.Register(1, 2);
 
         // Assert
         Assert.Equal("Танцюрист уже зареєстрований на це змагання.", Assert.Single(result.Errors).Message);
-        registrations.Verify(r => r.CountByCompetitionId(It.IsAny<int>()), Times.Never);
-        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
+        _registrationRepositoryMock.Verify(r => r.CountByCompetitionId(It.IsAny<int>()), Times.Never);
+        _registrationRepositoryMock.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
     }
 
     /// <summary>
@@ -115,11 +118,11 @@ public class RegistrationServiceTests
         SetupOpenCompetition();
 
         // Act
-        var result = service.Register(competitionId, dancerId);
+        var result = _service.Register(competitionId, dancerId);
 
         // Assert
         Assert.Equal("Змагання або танцюриста не знайдено.", Assert.Single(result.Errors).Message);
-        registrations.Verify(r => r.Exists(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+        _registrationRepositoryMock.Verify(r => r.Exists(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
     }
 
     /// <summary>
@@ -130,16 +133,16 @@ public class RegistrationServiceTests
     {
         // Arrange
         SetupOpenCompetition(daysFromToday: 10);
-        registrations.Setup(r => r.GetCompetitionIdsByDancerId(2)).Returns([5]);
-        competitions.Setup(c => c.GetByIds(It.Is<IEnumerable<int>>(ids => ids.Contains(5)))).Returns(
+        _registrationRepositoryMock.Setup(r => r.GetCompetitionIdsByDancerId(2)).Returns([5]);
+        _competitionRepositoryMock.Setup(c => c.GetByIds(It.Is<IEnumerable<int>>(ids => ids.Contains(5)))).Returns(
             [new Competition { Id = 5, Name = "Кубок Лева", Date = Today.AddDays(10), Location = "Львів", MaxParticipants = 10 }]);
 
         // Act
-        var result = service.Register(1, 2);
+        var result = _service.Register(1, 2);
 
         // Assert
         Assert.Equal("Танцюрист уже зареєстрований на інше змагання цього дня: «Кубок Лева».", Assert.Single(result.Errors).Message);
-        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
+        _registrationRepositoryMock.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
     }
 
     /// <summary>
@@ -150,16 +153,16 @@ public class RegistrationServiceTests
     {
         // Arrange
         SetupOpenCompetition(daysFromToday: 10);
-        registrations.Setup(r => r.GetCompetitionIdsByDancerId(2)).Returns([5]);
-        competitions.Setup(c => c.GetByIds(It.Is<IEnumerable<int>>(ids => ids.Contains(5)))).Returns(
+        _registrationRepositoryMock.Setup(r => r.GetCompetitionIdsByDancerId(2)).Returns([5]);
+        _competitionRepositoryMock.Setup(c => c.GetByIds(It.Is<IEnumerable<int>>(ids => ids.Contains(5)))).Returns(
             [new Competition { Id = 5, Name = "Кубок Лева", Date = Today.AddDays(11), Location = "Львів", MaxParticipants = 10 }]);
 
         // Act
-        var result = service.Register(1, 2);
+        var result = _service.Register(1, 2);
 
         // Assert
         Assert.True(result.Succeeded);
-        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Once);
+        _registrationRepositoryMock.Verify(r => r.Add(It.IsAny<Registration>()), Times.Once);
     }
 
     /// <summary>
@@ -172,12 +175,12 @@ public class RegistrationServiceTests
         SetupOpenCompetition();
 
         // Act
-        var first = service.Register(1, 2);
-        var second = service.Register(1, 3);
+        var first = _service.Register(1, 2);
+        var second = _service.Register(1, 3);
 
         // Assert
         Assert.True(first.Succeeded && second.Succeeded);
-        registrations.Verify(r => r.Add(It.Is<Registration>(x => x.CompetitionId == 1)), Times.Exactly(2));
+        _registrationRepositoryMock.Verify(r => r.Add(It.Is<Registration>(x => x.CompetitionId == 1)), Times.Exactly(2));
     }
 
     /// <summary>
@@ -187,16 +190,16 @@ public class RegistrationServiceTests
     public void GetAvailableDancers_ExcludesRegisteredDancers()
     {
         // Arrange
-        dancers.Setup(d => d.GetAll()).Returns(
+        _dancerRepositoryMock.Setup(d => d.GetAll()).Returns(
         [
             new Dancer { Id = 1, Name = "Ігор Петренко" },
             new Dancer { Id = 2, Name = "Олена Коваль" },
             new Dancer { Id = 3, Name = "Марія Бондар" }
         ]);
-        registrations.Setup(r => r.GetDancerIdsByCompetitionId(1)).Returns([2]);
+        _registrationRepositoryMock.Setup(r => r.GetDancerIdsByCompetitionId(1)).Returns([2]);
 
         // Act
-        var available = service.GetAvailableDancers(1);
+        var available = _service.GetAvailableDancers(1);
 
         // Assert
         Assert.Equal(2, available.Count);
@@ -210,15 +213,15 @@ public class RegistrationServiceTests
     public void GetParticipants_NoRegistrations_ReturnsEmptyList()
     {
         // Arrange
-        registrations.Setup(r => r.GetDancerIdsByCompetitionId(1)).Returns([]);
-        dancers.Setup(d => d.GetByIds(It.Is<IEnumerable<int>>(ids => !ids.Any()))).Returns([]);
+        _registrationRepositoryMock.Setup(r => r.GetDancerIdsByCompetitionId(1)).Returns([]);
+        _dancerRepositoryMock.Setup(d => d.GetByIds(It.Is<IEnumerable<int>>(ids => !ids.Any()))).Returns([]);
 
         // Act
-        var participants = service.GetParticipants(1);
+        var participants = _service.GetParticipants(1);
 
         // Assert
         Assert.Empty(participants);
-        dancers.Verify(d => d.GetByIds(It.IsAny<IEnumerable<int>>()), Times.AtMost(1));
+        _dancerRepositoryMock.Verify(d => d.GetByIds(It.IsAny<IEnumerable<int>>()), Times.AtMost(1));
     }
 
     /// <summary>
@@ -231,12 +234,12 @@ public class RegistrationServiceTests
         SetupOpenCompetition(maxParticipants: 2, registeredCount: 2);
 
         // Act
-        var result = service.Register(1, 2);
+        var result = _service.Register(1, 2);
 
         // Assert
         Assert.False(result.Succeeded);
         Assert.Contains("ліміту учасників", result.Errors.Single().Message);
-        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
+        _registrationRepositoryMock.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
     }
 
     /// <summary>
@@ -249,11 +252,11 @@ public class RegistrationServiceTests
         SetupOpenCompetition(maxParticipants: 2, registeredCount: 1);
 
         // Act
-        var result = service.Register(1, 2);
+        var result = _service.Register(1, 2);
 
         // Assert
         Assert.True(result.Succeeded);
-        registrations.Verify(r => r.Add(It.Is<Registration>(x => x.CompetitionId == 1 && x.DancerId == 2)), Times.Once);
+        _registrationRepositoryMock.Verify(r => r.Add(It.Is<Registration>(x => x.CompetitionId == 1 && x.DancerId == 2)), Times.Once);
     }
 
     /// <summary>
@@ -263,14 +266,14 @@ public class RegistrationServiceTests
     public void Cancel_ExistingRegistration_DeletesItOnce()
     {
         // Arrange
-        registrations.Setup(r => r.Delete(1, 2)).Returns(true);
+        _registrationRepositoryMock.Setup(r => r.Delete(1, 2)).Returns(true);
 
         // Act
-        var result = service.Cancel(1, 2);
+        var result = _service.Cancel(1, 2);
 
         // Assert
         Assert.True(result.Succeeded);
-        registrations.Verify(r => r.Delete(1, 2), Times.Once);
+        _registrationRepositoryMock.Verify(r => r.Delete(1, 2), Times.Once);
     }
 
     /// <summary>
@@ -280,14 +283,14 @@ public class RegistrationServiceTests
     public void Cancel_MissingRegistration_ReturnsNotFound()
     {
         // Arrange
-        registrations.Setup(r => r.Delete(It.IsAny<int>(), It.IsAny<int>())).Returns(false);
+        _registrationRepositoryMock.Setup(r => r.Delete(It.IsAny<int>(), It.IsAny<int>())).Returns(false);
 
         // Act
-        var result = service.Cancel(1, 99);
+        var result = _service.Cancel(1, 99);
 
         // Assert
         Assert.True(result.IsNotFound);
         Assert.False(result.Succeeded);
-        registrations.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
+        _registrationRepositoryMock.Verify(r => r.Add(It.IsAny<Registration>()), Times.Never);
     }
 }

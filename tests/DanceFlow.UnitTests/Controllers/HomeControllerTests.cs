@@ -2,11 +2,15 @@ using DanceFlow.Web.Controllers;
 using DanceFlow.Web.Models;
 using DanceFlow.Web.Services;
 using DanceFlow.Web.ViewModels;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 
 namespace DanceFlow.UnitTests.Controllers;
 
+/// <summary>
+/// Модульні тести головної сторінки та сторінки «не знайдено».
+/// </summary>
 public class HomeControllerTests
 {
     /// <summary>
@@ -38,5 +42,26 @@ public class HomeControllerTests
         Assert.Equal(1, view.ViewData["DancerCount"]);
         Assert.Equal(0, view.ViewData["ClubCount"]);
         competitionService.Verify(s => s.GetUpcoming(HomeController.UpcomingCount), Times.Once);
+    }
+
+    /// <summary>
+    /// Сторінка «не знайдено» повертається з кодом відповіді 404.
+    /// </summary>
+    [Fact]
+    public void PageNotFound_ReturnsViewWith404StatusCode()
+    {
+        // Arrange
+        var controller = new HomeController(
+            Mock.Of<ICompetitionService>(), Mock.Of<IDancerService>(), Mock.Of<IClubService>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
+        };
+
+        // Act
+        var result = controller.PageNotFound();
+
+        // Assert
+        Assert.IsType<ViewResult>(result);
+        Assert.Equal(StatusCodes.Status404NotFound, controller.Response.StatusCode);
     }
 }

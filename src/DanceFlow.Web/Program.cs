@@ -41,6 +41,8 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
 }
 
+app.UseStatusCodePagesWithReExecute("/Home/PageNotFound");
+
 app.UseRouting();
 app.UseAuthorization();
 app.MapStaticAssets();

@@ -3,9 +3,12 @@ using DanceFlow.Web.ViewModels;
 
 namespace DanceFlow.UnitTests.Validators;
 
+/// <summary>
+/// Модульні тести валідатора форми танцюриста: обов'язкові поля, межі віку та довжини імені.
+/// </summary>
 public class DancerFormValidatorTests
 {
-    private readonly DancerFormValidator validator = new();
+    private readonly DancerFormValidator _validator = new();
 
     private static DancerFormModel ValidForm() => new() { Name = "Олена Коваль", Age = 19, ClubId = 1 };
 
@@ -19,7 +22,7 @@ public class DancerFormValidatorTests
         var form = ValidForm();
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);
@@ -40,7 +43,7 @@ public class DancerFormValidatorTests
         form.Age = age;
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);
@@ -60,7 +63,7 @@ public class DancerFormValidatorTests
         form.Age = age;
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.False(result.IsValid);
@@ -79,7 +82,7 @@ public class DancerFormValidatorTests
         form.Age = null;
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.Equal("Вкажіть вік танцюриста.", Assert.Single(result.Errors).ErrorMessage);
@@ -99,7 +102,7 @@ public class DancerFormValidatorTests
         form.Name = name;
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.False(result.IsValid);
@@ -117,7 +120,7 @@ public class DancerFormValidatorTests
         form.Name = new string('а', 100);
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);
@@ -134,7 +137,7 @@ public class DancerFormValidatorTests
         form.Name = new string('а', 101);
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.Equal("Ім'я має містити не більше 100 символів.", Assert.Single(result.Errors).ErrorMessage);
@@ -151,7 +154,7 @@ public class DancerFormValidatorTests
         form.Name = "  " + new string('а', 100) + "  ";
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         Assert.True(result.IsValid);
@@ -168,7 +171,7 @@ public class DancerFormValidatorTests
         form.ClubId = null;
 
         // Act
-        var result = validator.Validate(form);
+        var result = _validator.Validate(form);
 
         // Assert
         var error = Assert.Single(result.Errors);

@@ -123,6 +123,13 @@ public class CompetitionService(
             {
                 return OperationResult.Fail(nameof(CompetitionFormModel.Date), dateError);
             }
+
+            var busyParticipants = CountParticipantsBusyOn(id, updated.Date);
+            if (busyParticipants > 0)
+            {
+                return OperationResult.Fail(nameof(CompetitionFormModel.Date),
+                    $"Неможливо змінити дату: учасники вже зареєстровані на інші змагання цього дня ({busyParticipants}).");
+            }
         }
 
         var registeredCount = registrations.CountByCompetitionId(id);
@@ -142,6 +149,11 @@ public class CompetitionService(
             other.Id != competition.Id
             && other.Date.Date == competition.Date.Date
             && string.Equals(other.Name, competition.Name, StringComparison.OrdinalIgnoreCase));
+
+    private int CountParticipantsBusyOn(int competitionId, DateTime date) =>
+        registrations.GetDancerIdsByCompetitionId(competitionId).Count(dancerId =>
+            competitions.GetByIds(registrations.GetCompetitionIdsByDancerId(dancerId))
+                .Any(c => c.Id != competitionId && c.Date.Date == date.Date));
 
     private static OperationResult DuplicateError() =>
         OperationResult.Fail(nameof(CompetitionFormModel.Name), "Змагання з такою назвою на цю дату вже існує.");

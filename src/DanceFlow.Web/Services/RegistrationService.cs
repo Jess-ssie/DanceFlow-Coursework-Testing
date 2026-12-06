@@ -44,6 +44,14 @@ public class RegistrationService(
             return OperationResult.Fail(string.Empty, "Танцюрист уже зареєстрований на це змагання.");
         }
 
+        var sameDayCompetition = competitions.GetByIds(registrations.GetCompetitionIdsByDancerId(dancerId))
+            .FirstOrDefault(c => c.Id != competitionId && c.Date.Date == competition.Date.Date);
+        if (sameDayCompetition is not null)
+        {
+            return OperationResult.Fail(string.Empty,
+                $"Танцюрист уже зареєстрований на інше змагання цього дня: «{sameDayCompetition.Name}».");
+        }
+
         if (RegistrationRules.IsFull(competition, registrations.CountByCompetitionId(competitionId)))
         {
             return OperationResult.Fail(string.Empty,

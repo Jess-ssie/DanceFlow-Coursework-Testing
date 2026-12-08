@@ -42,7 +42,7 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
 }
 
-app.UseStatusCodePagesWithReExecute("/Home/PageNotFound");
+app.UseStatusCodePagesWithReExecute("/Home/StatusPage", "?code={0}");
 
 app.UseRouting();
 app.UseAuthorization();

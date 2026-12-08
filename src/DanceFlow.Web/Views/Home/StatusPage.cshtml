@@ -1,0 +1,10 @@
+@model int
+@{
+    ViewData["Title"] = "Помилка запиту";
+}
+<div class="text-center py-4">
+    <p class="not-found-code">@Model</p>
+    <h1 id="status-title">Запит не вдалося виконати</h1>
+    <p class="intro mb-4">Спробуйте повернутися на головну сторінку та повторити дію.</p>
+    <a class="btn btn-primary" id="home-link" asp-controller="Home" asp-action="Index">На головну</a>
+</div>

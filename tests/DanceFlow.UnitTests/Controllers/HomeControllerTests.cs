@@ -55,26 +55,49 @@ public class HomeControllerTests
     }
 
     /// <summary>
-    /// Сторінка «не знайдено» повертається з кодом відповіді 404.
+    /// Для коду 404, а також для відсутнього чи некоректного коду показується сторінка «Сторінку не знайдено» з кодом відповіді 404.
     /// </summary>
-    [Fact]
-    public void PageNotFound_ReturnsViewWith404StatusCode()
+    [Theory]
+    [InlineData(404)]
+    [InlineData(0)]
+    public void StatusPage_NotFoundOrInvalidCode_ReturnsPageNotFoundViewWith404(int code)
     {
         // Arrange
-        var controller = new HomeController(
-            Mock.Of<ICompetitionService>(),
-            Mock.Of<IDancerService>(),
-            Mock.Of<IClubService>()
-        )
+        var controller = CreateControllerWithHttpContext();
+
+        // Act
+        var result = controller.StatusPage(code);
+
+        // Assert
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal("PageNotFound", view.ViewName);
+        Assert.Equal(StatusCodes.Status404NotFound, controller.Response.StatusCode);
+    }
+
+    /// <summary>
+    /// Для інших кодів помилок показується загальна сторінка помилки, а початковий код відповіді зберігається, а не замінюється на 404.
+    /// </summary>
+    [Theory]
+    [InlineData(400)]
+    [InlineData(500)]
+    public void StatusPage_OtherErrorCode_KeepsOriginalStatusCode(int code)
+    {
+        // Arrange
+        var controller = CreateControllerWithHttpContext();
+
+        // Act
+        var result = controller.StatusPage(code);
+
+        // Assert
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.Equal("StatusPage", view.ViewName);
+        Assert.Equal(code, view.Model);
+        Assert.Equal(code, controller.Response.StatusCode);
+    }
+
+    private static HomeController CreateControllerWithHttpContext() =>
+        new(Mock.Of<ICompetitionService>(), Mock.Of<IDancerService>(), Mock.Of<IClubService>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
-
-        // Act
-        var result = controller.PageNotFound();
-
-        // Assert
-        Assert.IsType<ViewResult>(result);
-        Assert.Equal(StatusCodes.Status404NotFound, controller.Response.StatusCode);
-    }
 }

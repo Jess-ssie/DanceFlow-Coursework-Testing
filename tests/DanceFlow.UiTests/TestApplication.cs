@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using NUnit.Framework;
+using OpenQA.Selenium.Support.UI;
 
 namespace DanceFlow.UiTests;
 
@@ -31,11 +32,17 @@ public class TestApplication
             ? "Release"
             : "Debug";
 
-        var startInfo = new ProcessStartInfo(
-            "dotnet",
-            $"run --no-build --no-launch-profile -c {configuration} --urls {HomeUrl}"
-        )
+        var applicationDll = Path.Combine(
+            projectDirectory,
+            "bin",
+            configuration,
+            "net10.0",
+            "DanceFlow.Web.dll"
+        );
+
+        var startInfo = new ProcessStartInfo("dotnet")
         {
+            ArgumentList = { applicationDll, "--urls", HomeUrl },
             WorkingDirectory = projectDirectory,
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -60,7 +67,12 @@ public class TestApplication
         if (_process is { HasExited: false })
         {
             _process.Kill(entireProcessTree: true);
-            _process.WaitForExit(10_000);
+            if (!_process.WaitForExit(10_000))
+            {
+                throw new InvalidOperationException(
+                    "Застосунок DanceFlow не завершився протягом 10 секунд."
+                );
+            }
         }
 
         _process?.Dispose();
@@ -70,24 +82,14 @@ public class TestApplication
     private static void WaitUntilApplicationResponds()
     {
         using var client = new HttpClient();
-        var deadline = DateTime.Now.AddSeconds(60);
-        while (DateTime.Now < deadline)
+        var wait = new DefaultWait<HttpClient>(client)
         {
-            try
-            {
-                if (client.GetAsync(HomeUrl).Result.IsSuccessStatusCode)
-                {
-                    return;
-                }
-            }
-            catch (AggregateException) { }
-
-            Thread.Sleep(500);
-        }
-
-        throw new InvalidOperationException(
-            $"Застосунок не запустився за адресою {HomeUrl} протягом 60 секунд."
-        );
+            Timeout = TimeSpan.FromSeconds(60),
+            PollingInterval = TimeSpan.FromMilliseconds(500),
+            Message = $"Застосунок не запустився за адресою {HomeUrl}.",
+        };
+        wait.IgnoreExceptionTypes(typeof(AggregateException));
+        wait.Until(c => c.GetAsync(HomeUrl).Result.IsSuccessStatusCode);
     }
 
     private static string FindSolutionDirectory()

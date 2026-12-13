@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DanceFlow.UiTests;
 
 /// <summary>
-/// Підготовка тестових даних напряму в тестовій базі для сценаріїв, які неможливо створити через інтерфейс.
+/// Підготовка даних для сценаріїв, які неможливо створити через інтерфейс.
 /// </summary>
 public static class TestDatabase
 {

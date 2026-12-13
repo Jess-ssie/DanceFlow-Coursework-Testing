@@ -5,7 +5,7 @@ using OpenQA.Selenium.Support.UI;
 namespace DanceFlow.UiTests;
 
 /// <summary>
-/// Запускає веб-застосунок DanceFlow з окремою тестовою базою даних перед усіма UI-тестами і зупиняє його після них.
+/// Запускає веб-застосунок DanceFlow перед усіма UI-тестами і зупиняє його після них.
 /// </summary>
 [SetUpFixture]
 public class TestApplication
